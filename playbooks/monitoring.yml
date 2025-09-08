@@ -1,0 +1,58 @@
+---
+# System Monitoring and Health Checks
+# Comprehensive monitoring playbook for system health assessment
+
+- name: System Monitoring
+  hosts: all
+  become: yes
+
+  tasks:
+    - name: Install monitoring tools
+      apt:
+        name:
+          - htop
+          - iotop
+          - sysstat
+          - ncdu
+        state: present
+      when: ansible_os_family == "Debian"
+
+    - name: Check system uptime
+      shell: uptime
+      register: uptime_result
+
+    - name: Display system uptime
+      debug:
+        msg: "{{ uptime_result.stdout }}"
+
+    - name: Check disk usage
+      shell: df -h | grep -E '^/dev/'
+      register: disk_usage
+
+    - name: Display disk usage
+      debug:
+        msg: "{{ disk_usage.stdout }}"
+
+    - name: Check memory usage
+      shell: free -h
+      register: memory_usage
+
+    - name: Display memory usage
+      debug:
+        msg: "{{ memory_usage.stdout }}"
+
+    - name: Check CPU load
+      shell: top -bn1 | grep "Cpu(s)"
+      register: cpu_load
+
+    - name: Display CPU load
+      debug:
+        msg: "{{ cpu_load.stdout }}"
+
+    - name: Check running services
+      shell: systemctl list-units --type=service --state=running | head -20
+      register: services
+
+    - name: Display running services
+      debug:
+        msg: "{{ services.stdout }}"

@@ -1,0 +1,117 @@
+{
+  "hosts": [
+    {
+      "group": "ipe-store",
+      "hostname": "store-01",
+      "ip": "192.168.200.1",
+      "username": "root",
+      "sshKey": "~/.ssh/id_ed25519"
+    },
+    {
+      "group": "proxmox-indobsd",
+      "hostname": "alpha",
+      "ip": "192.168.255.1",
+      "username": "root",
+      "sshKey": "~/.ssh/id_ed25519"
+    },
+    {
+      "group": "proxmox-indobsd",
+      "hostname": "bravo",
+      "ip": "192.168.255.2",
+      "username": "root",
+      "sshKey": "~/.ssh/id_ed25519"
+    },
+    {
+      "group": "proxmox-indobsd",
+      "hostname": "charlie",
+      "ip": "192.168.255.3",
+      "username": "root",
+      "sshKey": "~/.ssh/id_ed25519"
+    },
+    {
+      "group": "proxmox-idbsd-biz",
+      "hostname": "mercurius",
+      "ip": "172.16.214.5",
+      "username": "root",
+      "sshKey": "~/.ssh/id_ed25519"
+    },
+    {
+      "group": "proxmox-idbsd-biz",
+      "hostname": "venus",
+      "ip": "172.16.214.6",
+      "username": "root",
+      "sshKey": "~/.ssh/id_ed25519"
+    },
+    {
+      "group": "proxmox-idbsd-biz",
+      "hostname": "bumi",
+      "ip": "172.16.214.7",
+      "username": "root",
+      "sshKey": "~/.ssh/id_ed25519"
+    },
+    {
+      "group": "proxmox-idbsd-biz2",
+      "hostname": "mars",
+      "ip": "172.16.214.8",
+      "username": "root",
+      "sshKey": "~/.ssh/id_ed25519"
+    },
+    {
+      "group": "proxmox-idbsd-biz2",
+      "hostname": "jupiter",
+      "ip": "172.16.214.9",
+      "username": "root",
+      "sshKey": "~/.ssh/id_ed25519"
+    },
+    {
+      "group": "proxmox-idbsd-biz2",
+      "hostname": "saturnus",
+      "ip": "172.16.214.10",
+      "username": "root",
+      "sshKey": "~/.ssh/id_ed25519"
+    },
+    {
+      "group": "ipe-store",
+      "hostname": "store-02",
+      "ip": "192.168.200.2",
+      "username": "root",
+      "sshKey": "~/.ssh/id_ed25519"
+    },
+    {
+      "group": "ipe-store",
+      "hostname": "store-03",
+      "ip": "192.168.200.3",
+      "username": "root",
+      "sshKey": "~/.ssh/id_ed25519"
+    },
+    {
+      "group": "ipe-project-c",
+      "hostname": "project-c",
+      "ip": "192.168.200.12",
+      "username": "root",
+      "sshKey": "~/.ssh/id_ed25519"
+    }
+  ],
+  "hostGroups": [
+    {
+      "name": "ipe-store",
+      "description": "IPE Store servers"
+    },
+    {
+      "name": "proxmox-indobsd",
+      "description": "Proxmox IndoBSD core servers"
+    },
+    {
+      "name": "proxmox-idbsd-biz",
+      "description": "Proxmox IDBSD business servers"
+    },
+    {
+      "name": "proxmox-idbsd-biz2",
+      "description": "Proxmox IDBSD business secondary servers"
+    },
+    {
+      "name": "ipe-project-c",
+      "description": "VM Development"
+    }
+  ]
+}

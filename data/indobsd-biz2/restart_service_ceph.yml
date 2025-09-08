@@ -1,0 +1,99 @@
+---
+- hosts: alpha
+  gather_facts: False
+  tasks:
+    - name: Restart Monitor alpha
+      shell: systemctl restart ceph-mon@alpha.service
+
+- hosts: bravo
+  gather_facts: False
+  tasks:
+    - name: Restart Monitor bravo
+      shell: systemctl restart ceph-mon@bravo.service
+
+- hosts: charlie
+  gather_facts: False
+  tasks:
+    - name: Restart Monitor charlie
+      shell: systemctl restart ceph-mon@charlie.service
+
+- hosts: alpha
+  gather_facts: False
+  tasks:
+    - name: Restart Manager alpha
+      shell: systemctl restart ceph-mgr@alpha.service
+
+- hosts: bravo
+  gather_facts: False
+  tasks:
+    - name: Restart Manager bravo
+      shell: systemctl restart ceph-mgr@bravo.service
+
+- hosts: charlie
+  gather_facts: False
+  tasks:
+    - name: Restart Manager charlie
+      shell: systemctl restart ceph-mgr@charlie.service
+
+- hosts: alpha
+  gather_facts: False
+  tasks:
+    - name: Restart Meta Data on Alpha
+      shell: systemctl restart ceph-mds@alpha.service
+
+- hosts: bravo
+  gather_facts: False
+  tasks:
+    - name: Restart Meta Data Bravo
+      shell: systemctl restart ceph-mds@bravo.service
+
+- hosts: charlie
+  gather_facts: False
+  tasks:
+    - name: Restart Meta Data on Charlie
+      shell: systemctl restart ceph-mds@charlie.service
+
+
+- hosts: alpha
+  gather_facts: False
+  tasks:
+    - name: Restart Ceph on Alpha OSD 0
+      shell: systemctl restart ceph-osd@0.service
+
+    - name: Waiting 45 Seconds for Clean OSD
+      pause:
+          seconds: 45
+
+    - name: Restart Ceph on Alpha OSD 3
+      shell: systemctl restart ceph-osd@3.service
+
+    - name: Waiting 30 Seconds for Clean OSD
+      pause:
+          seconds: 30
+
+- hosts: bravo
+  gather_facts: False
+  tasks:
+    - name: Restart Ceph on Bravo OSD 1
+      shell: systemctl restart ceph-osd@1.service
+
+    - name: Waiting 45 Seconds for Clean OSD
+      pause:
+          seconds: 45
+
+    - name: Restart Ceph on Bravo OSD 4
+      shell: systemctl restart ceph-osd@4.service
+
+    - name: Waiting 30 Seconds for Clean OSD
+      pause:
+          seconds: 30
+
+- hosts: charlie
+  gather_facts: False
+  tasks:
+    - name: Restart Ceph on Charlie OSD 2
+      shell: systemctl restart ceph-osd@2.service
+
+    - name: Waiting 30 Seconds for Clean OSD
+      pause:
+          seconds: 30

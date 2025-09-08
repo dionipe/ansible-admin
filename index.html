@@ -1,0 +1,2938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="refresh" content="0; url=/dashboard">
+    <title>Redirecting to Ansible Admin Dashboard...</title>
+</head>
+<body>
+    <div style="text-align: center; margin-top: 50px;">
+        <h2>Redirecting to Ansible Admin Dashboard...</h2>
+        <p>If you are not redirected automatically, <a href="/dashboard">click here</a>.</p>
+    </div>
+</body>
+</html>
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            transition: all 0.3s;
+        }
+        .sidebar .nav-link:hover {
+            color: white;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        .sidebar .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .btn-ansible {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+        }
+        .btn-ansible:hover {
+            background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+            color: white;
+        }
+        .execution-controls {
+            transition: all 0.3s ease;
+        }
+        .execution-output {
+            font-family: 'Courier New', Monaco, monospace;
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+        .execution-status {
+            position: sticky;
+            top: 0;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px;
+            border-bottom: 1px solid #dee2e6;
+            font-weight: bold;
+        }
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        .playbook-template {
+            background-color: #f8f9fa;
+            border-left: 4px solid #667eea;
+            font-family: 'Courier New', monospace;
+        }
+        .inventory-item {
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-3 col-lg-2 px-0 sidebar">
+                <div class="p-3">
+                    <h4 class="mb-4"><i class="fas fa-cogs me-2"></i>Ansible Admin</h4>
+                    <nav class="nav flex-column">
+                        <a class="nav-link active" href="/dashboard" onclick="navigateTo('/dashboard')">
+                            <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                        </a>
+                        <a class="nav-link" href="/playbook" onclick="navigateTo('/playbook')">
+                            <i class="fas fa-play me-2"></i>Playbooks
+                        </a>
+                        <a class="nav-link" href="/inventory" onclick="navigateTo('/inventory')">
+                            <i class="fas fa-server me-2"></i>Inventory
+                        </a>
+                        <a class="nav-link" href="/run-playbook" onclick="navigateTo('/run-playbook')">
+                            <i class="fas fa-play-circle me-2"></i>Execute
+                        </a>
+                        <a class="nav-link" href="/history" onclick="navigateTo('/history')">
+                            <i class="fas fa-history me-2"></i>History
+                        </a>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-9 col-lg-10 px-4 py-4">
+                <!-- Dashboard Section -->
+                <div id="dashboard-section" class="content-section">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2><i class="fas fa-tachometer-alt me-2"></i>Dashboard</h2>
+                        <button class="btn btn-ansible" onclick="refreshDashboard()">
+                            <i class="fas fa-sync me-2"></i>Refresh
+                        </button>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <i class="fas fa-play fa-2x text-primary mb-2"></i>
+                                    <h5 class="card-title">Active Jobs</h5>
+                                    <h3 class="text-primary" id="active-jobs">0</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <i class="fas fa-server fa-2x text-success mb-2"></i>
+                                    <h5 class="card-title">Total Hosts</h5>
+                                    <h3 class="text-success" id="total-hosts">0</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <i class="fas fa-check-circle fa-2x text-info mb-2"></i>
+                                    <h5 class="card-title">Successful Runs</h5>
+                                    <h3 class="text-info" id="successful-runs">0</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <i class="fas fa-exclamation-triangle fa-2x text-warning mb-2"></i>
+                                    <h5 class="card-title">Failed Runs</h5>
+                                    <h3 class="text-warning" id="failed-runs">0</h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-history me-2"></i>Recent Activity</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="recent-activity" class="list-group list-group-flush">
+                                <div class="list-group-item">
+                                    <i class="fas fa-info-circle text-info me-2"></i>
+                                    System initialized successfully
+                                    <small class="text-muted float-end">Just now</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Playbooks Section -->
+                <div id="playbooks-section" class="content-section d-none">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2><i class="fas fa-play me-2"></i>Playbooks</h2>
+                        <button class="btn btn-ansible" onclick="createNewPlaybook()">
+                            <i class="fas fa-plus me-2"></i>New Playbook
+                        </button>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5>Playbook Template</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">Playbook Name</label>
+                                        <input type="text" class="form-control" id="playbook-name" value="web-server-setup">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Target Hosts</label>
+                                        <select class="form-select" id="target-hosts">
+                                            <!-- Options will be populated dynamically -->
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Tasks</label>
+                                        <div id="tasks-container">
+                                            <div class="task-item mb-3 p-3 border rounded">
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <input type="text" class="form-control mb-2" placeholder="Task name" value="Install Apache">
+                                                        <select class="form-select" onchange="updateTaskModule(this)">
+                                                            <option value="apt">Install Package (apt)</option>
+                                                            <option value="service">Manage Service</option>
+                                                            <option value="copy">Copy File</option>
+                                                            <option value="template">Template</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-5">
+                                                        <input type="text" class="form-control" placeholder="Package name" value="apache2">
+                                                    </div>
+                                                    <div class="col-md-1">
+                                                        <button class="btn btn-danger btn-sm" onclick="removeTask(this)">
+                                                            <i class="fas fa-trash"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <button class="btn btn-outline-primary btn-sm" onclick="addTask()">
+                                            <i class="fas fa-plus me-2"></i>Add Task
+                                        </button>
+                                    </div>
+                                    <button class="btn btn-ansible" onclick="generatePlaybook()">
+                                        <i class="fas fa-code me-2"></i>Generate Playbook
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5>Generated YAML</h5>
+                                </div>
+                                <div class="card-body">
+                                    <pre id="playbook-yaml" class="playbook-template p-3 small">---
+- name: IndoBSD Infrastructure Management
+  hosts: all
+  become: yes
+
+  tasks:
+  - name: Update system packages
+    apt:
+      upgrade: dist
+      update_cache: yes
+    when: ansible_os_family == "Debian"
+
+  - name: Install common packages
+    apt:
+      name:
+        - htop
+        - vim
+        - curl
+        - wget
+      state: present
+    when: ansible_os_family == "Debian"</pre></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Inventory Section -->
+                <div id="inventory-section" class="content-section d-none">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2><i class="fas fa-server me-2"></i>Inventory</h2>
+                        <div>
+                            <button class="btn btn-outline-primary me-2" onclick="showAddGroupModal()">
+                                <i class="fas fa-plus me-2"></i>Add Group
+                            </button>
+                            <button class="btn btn-outline-secondary" onclick="addHost()">
+                                <i class="fas fa-refresh me-2"></i>Reset Form
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Host Groups Management -->
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5><i class="fas fa-layer-group me-2"></i>Host Groups</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <div id="groups-list" class="d-flex flex-wrap gap-2">
+                                        <!-- Groups will be displayed here -->
+                                    </div>
+                                </div>
+                                <div class="col-md-4 text-end">
+                                    <small class="text-muted">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        Manage your host groups here
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-cogs me-2"></i>Host Configuration</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="alert alert-info mb-3">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        <strong>How to add a host:</strong><br>
+                                        1. Select a host group<br>
+                                        2. Enter hostname and IP address<br>
+                                        3. Click "Add Host to Inventory"<br>
+                                        4. Click "Save Inventory" to persist changes
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Host Group</label>
+                                        <select class="form-select" id="host-group">
+                                            <option value="ipe-store">ipe-store</option>
+                                            <option value="proxmox-indobsd">proxmox-indobsd</option>
+                                            <option value="proxmox-idbsd-biz">proxmox-idbsd-biz</option>
+                                            <option value="proxmox-idbsd-biz2">proxmox-idbsd-biz2</option>
+                                            <option value="webservers">webservers</option>
+                                            <option value="dbservers">dbservers</option>
+                                            <option value="loadbalancers">loadbalancers</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Hostname</label>
+                                        <input type="text" class="form-control" id="hostname" placeholder="web1">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">IP Address</label>
+                                        <input type="text" class="form-control" id="ip-address" placeholder="192.168.1.10">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Username</label>
+                                        <input type="text" class="form-control" id="username" value="ubuntu">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">SSH Key Path</label>
+                                        <input type="text" class="form-control" id="ssh-key" value="~/.ssh/id_ed25519">
+                                    </div>
+                                    <button class="btn btn-success btn-lg" onclick="addHostToInventory()">
+                                        <i class="fas fa-plus-circle me-2"></i>Add Host to Inventory
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h5>Inventory File</h5>
+                                    <div>
+                                        <button class="btn btn-sm btn-outline-primary me-2" id="edit-inventory-btn" onclick="enableInventoryEdit()">
+                                            <i class="fas fa-edit me-1"></i>Edit
+                                        </button>
+                                        <button class="btn btn-sm btn-success me-2" id="save-inventory-edit-btn" onclick="saveInventoryEdit()" style="display: none;">
+                                            <i class="fas fa-save me-1"></i>Save Changes
+                                        </button>
+                                        <button class="btn btn-sm btn-secondary" id="cancel-inventory-edit-btn" onclick="cancelInventoryEdit()" style="display: none;">
+                                            <i class="fas fa-times me-1"></i>Cancel
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <pre id="inventory-content-display" class="playbook-template p-3 small">[ipe-store]
+store-01 ansible_ssh_host=192.168.200.1
+
+[proxmox-indobsd]
+alpha ansible_ssh_host=192.168.255.1
+bravo ansible_ssh_host=192.168.255.2
+charlie ansible_ssh_host=192.168.255.3
+
+[proxmox-idbsd-biz]
+mercurius ansible_ssh_host=172.16.214.5
+venus ansible_ssh_host=172.16.214.6
+bumi ansible_ssh_host=172.16.214.7
+
+[proxmox-idbsd-biz2]
+mars ansible_ssh_host=172.16.214.8
+jupiter ansible_ssh_host=172.16.214.9
+saturnus ansible_ssh_host=172.16.214.10
+
+[all:vars]
+ansible_python_interpreter=/usr/bin/python3
+ansible_user='root'
+ansible_ssh_private_key_file=~/.ssh/id_ed25519
+ansible_ssh_common_args='-o ServerAliveInterval=5 -o StrictHostKeyChecking=no'</pre>
+                                    <textarea id="inventory-content-edit" class="form-control font-monospace small" rows="20" style="display: none; font-family: 'Courier New', monospace; font-size: 12px;"></textarea>
+                                    <div class="mt-3 d-flex justify-content-between align-items-center">
+                                        <div id="save-status" class="text-muted small">
+                                            <i class="fas fa-check-circle text-success me-1"></i>All changes saved
+                                        </div>
+                                        <div>
+                                            <button class="btn btn-info me-2" onclick="syncInventory()">
+                                                <i class="fas fa-sync me-2"></i>Sync from Hosts
+                                            </button>
+                                            <button class="btn btn-success" onclick="saveInventory()">
+                                                <i class="fas fa-save me-2"></i>Save Inventory
+                                            </button>
+                                            <button class="btn btn-outline-success ms-2" onclick="saveInventory()">
+                                                <i class="fas fa-bolt me-2"></i>Quick Save
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mt-4">
+                        <div class="card-header">
+                            <h5>Current Hosts</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="hosts-list">
+                                <!-- Hosts will be added here dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add Group Modal -->
+                <div class="modal fade" id="addGroupModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title"><i class="fas fa-plus me-2"></i>Add New Host Group</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Group Name</label>
+                                    <input type="text" class="form-control" id="new-group-name" placeholder="e.g., webservers, databases, monitoring">
+                                    <small class="text-muted">Use lowercase letters, numbers, and hyphens only</small>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Description (Optional)</label>
+                                    <input type="text" class="form-control" id="new-group-description" placeholder="Brief description of this group">
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="button" class="btn btn-primary" onclick="addHostGroup()">Add Group</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Edit Group Modal -->
+                <div class="modal fade" id="editGroupModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Edit Host Group</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <input type="hidden" id="edit-group-index">
+                                <div class="mb-3">
+                                    <label class="form-label">Group Name</label>
+                                    <input type="text" class="form-control" id="edit-group-name" placeholder="e.g., webservers, databases, monitoring">
+                                    <small class="text-muted">Use lowercase letters, numbers, and hyphens only</small>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Description (Optional)</label>
+                                    <input type="text" class="form-control" id="edit-group-description" placeholder="Brief description of this group">
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="button" class="btn btn-primary" onclick="updateHostGroup()">Update Group</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Edit Host Modal -->
+                <div class="modal fade" id="editHostModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Edit Host</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <input type="hidden" id="edit-host-index">
+                                <div class="mb-3">
+                                    <label class="form-label">Host Group</label>
+                                    <select class="form-select" id="edit-host-group">
+                                        <!-- Groups will be populated here -->
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Hostname</label>
+                                    <input type="text" class="form-control" id="edit-hostname" placeholder="web1">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">IP Address</label>
+                                    <input type="text" class="form-control" id="edit-ip-address" placeholder="192.168.1.10">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Username</label>
+                                    <input type="text" class="form-control" id="edit-username" placeholder="ubuntu">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">SSH Key Path</label>
+                                    <input type="text" class="form-control" id="edit-ssh-key" placeholder="~/.ssh/id_ed25519">
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="button" class="btn btn-primary" onclick="updateHost()">Update Host</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Execute Section -->
+                <div id="execute-section" class="content-section d-none">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2><i class="fas fa-play-circle me-2"></i>Execute Playbook</h2>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">Select Playbook</label>
+                                        <select class="form-select" id="playbook-select" onchange="updatePlaybookFile()">
+                                            <option value="playbooks/playbook.yml">📋 Main Playbook (playbooks/playbook.yml)</option>
+                                            <option value="playbooks/updateOS.yml">🔄 Update OS (playbooks/updateOS.yml)</option>
+                                            <option value="playbooks/ceph-management.yml">🗄️ Ceph Management (playbooks/ceph-management.yml)</option>
+                                            <option value="playbooks/monitoring.yml">📊 System Monitoring (playbooks/monitoring.yml)</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Or Enter Custom Playbook</label>
+                                        <input type="text" class="form-control" id="playbook-file" placeholder="playbooks/custom-playbook.yml">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Inventory File</label>
+                                        <input type="text" class="form-control" id="inventory-file" value="inventory.ini">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Target Hosts (Optional)</label>
+                                        <select class="form-select" id="target-hosts-select">
+                                            <!-- Options will be populated dynamically -->
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Additional Options</label>
+                                        <input type="text" class="form-control" id="ansible-options" placeholder="--verbose --check">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <!-- Template Variables Section -->
+                                    <div id="template-vars-section" class="mb-3" style="display: none;">
+                                        <label class="form-label">Template Variables</label>
+                                        <div id="template-vars-container" class="border rounded p-3 bg-light">
+                                            <div class="alert alert-info">
+                                                <i class="fas fa-info-circle me-2"></i>
+                                                This playbook contains template variables that will be replaced during execution.
+                                            </div>
+                                            <div id="template-vars-list">
+                                                <!-- Template variables will be populated here -->
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Command Preview</label>
+                                        <div class="alert alert-info">
+                                            <code id="command-preview">ansible-playbook -i inventory.ini playbooks/playbook.yml</code>
+                                        </div>
+                                    </div>
+                                    <div class="alert alert-warning">
+                                        <i class="fas fa-exclamation-triangle me-2"></i>
+                                        <strong>Real Execution:</strong> This will actually execute the Ansible playbook on your infrastructure. Make sure you have proper backups and understand the impact before proceeding.
+                                    </div>
+                                    <div class="d-flex gap-2 execution-controls">
+                                        <button class="btn btn-outline-info btn-lg" onclick="testTemplateVariables()">
+                                            <i class="fas fa-eye me-2"></i>Test Template
+                                        </button>
+                                        <button class="btn btn-ansible btn-lg" onclick="executePlaybook()">
+                                            <i class="fas fa-play me-2"></i>Execute Playbook
+                                        </button>
+                                        <button class="btn btn-danger btn-lg" id="cancel-btn" onclick="cancelExecution()" style="display: none;">
+                                            <i class="fas fa-stop me-2"></i>Cancel Execution
+                                        </button>
+                                        <button class="btn btn-secondary btn-lg" id="close-btn" onclick="closeExecution()" style="display: none;">
+                                            <i class="fas fa-times me-2"></i>Close
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mt-4">
+                        <div class="card-header">
+                            <h5>Execution Output</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Click "Execute Playbook" to start execution in a live modal window.
+                            </div>
+                            <pre id="execution-output" class="bg-dark text-light p-3 execution-output" style="min-height: 200px; display: none;">
+Execution output will appear here...</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Execution Modal -->
+    <div class="modal fade" id="executionModal" tabindex="-1" aria-labelledby="executionModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="executionModalLabel">
+                        <i class="fas fa-play-circle me-2"></i>Ansible Playbook Execution
+                    </h5>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-outline-light btn-sm" onclick="toggleAutoScroll()">
+                            <i id="autoscroll-icon" class="fas fa-arrow-down me-1"></i>
+                            <span id="autoscroll-text">Auto-scroll</span>
+                        </button>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                </div>
+                <div class="modal-body">
+                    <!-- Execution Info -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h6 class="card-title">
+                                        <i class="fas fa-terminal me-2"></i>Command
+                                    </h6>
+                                    <code id="modal-command-preview" class="d-block text-break">ansible-playbook -i inventory.ini playbooks/playbook.yml</code>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h6 class="card-title">
+                                        <i class="fas fa-clock me-2"></i>Status
+                                    </h6>
+                                    <span id="execution-status" class="badge bg-secondary">Preparing...</span>
+                                    <div class="mt-2">
+                                        <small class="text-muted">
+                                            <span id="execution-timer">00:00:00</span>
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Execution Output -->
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">
+                                <i class="fas fa-stream me-2"></i>Live Execution Output
+                            </h6>
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-secondary" onclick="clearExecutionOutput()">
+                                    <i class="fas fa-trash me-1"></i>Clear
+                                </button>
+                                <button class="btn btn-outline-primary" onclick="downloadExecutionLog()">
+                                    <i class="fas fa-download me-1"></i>Download
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            <pre id="modal-execution-output" class="bg-dark text-light p-3 execution-output m-0" style="min-height: 400px; max-height: 500px; overflow-y: auto;">
+🚀 Preparing Ansible playbook execution...</pre>
+                        </div>
+                    </div>
+
+                    <!-- Target Host Activity -->
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">
+                                <i class="fas fa-server me-2"></i>Target Host Activity
+                            </h6>
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-secondary" onclick="clearSystemLogs()">
+                                    <i class="fas fa-trash me-1"></i>Clear
+                                </button>
+                                <button class="btn btn-outline-info" onclick="toggleLogStreaming()">
+                                    <i class="fas fa-play me-1" id="log-stream-icon"></i>
+                                    <span id="log-stream-text">Start Streaming</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            <pre id="system-logs-output" class="bg-dark text-light p-3 execution-output m-0" style="min-height: 300px; max-height: 400px; overflow-y: auto;">
+📋 Target host activity will appear here when streaming is enabled...</pre>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <div class="d-flex justify-content-between w-100">
+                        <div>
+                            <button type="button" class="btn btn-danger" id="modal-cancel-btn" onclick="cancelExecution()" style="display: none;">
+                                <i class="fas fa-stop me-2"></i>Cancel Execution
+                            </button>
+                        </div>
+                        <div>
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" onclick="closeExecution()">
+                                <i class="fas fa-times me-2"></i>Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Section -->
+    <div id="history-section" class="content-section d-none">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-history me-2"></i>Execution History</h2>
+            <button class="btn btn-primary" onclick="loadExecutionHistory()">
+                <i class="fas fa-sync me-2"></i>Refresh
+            </button>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <div id="history-list">
+                    <div class="text-center text-muted">
+                        <i class="fas fa-spinner fa-spin me-2"></i>Loading execution history...
+                        <br><small class="text-muted">JavaScript is loading data...</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+    <div class="modal fade" id="addGroupModal" tabindex="-1" aria-labelledby="addGroupModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addGroupModalLabel">Add Host Group</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="new-group-name" class="form-label">Group Name</label>
+                        <input type="text" class="form-control" id="new-group-name" placeholder="e.g., webservers, dbservers">
+                        <div class="form-text">Use lowercase letters, numbers, and hyphens only</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="new-group-description" class="form-label">Description</label>
+                        <input type="text" class="form-control" id="new-group-description" placeholder="e.g., Web server cluster">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="addHostGroup()">Add Group</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Global variables
+        let currentSection = 'dashboard';
+        let hosts = [];
+        let hostGroups = [];
+        let tasks = [];
+        let autoScrollEnabled = true; // Control auto-scroll for execution output
+
+        // Load hosts data from server
+        async function loadHostsData() {
+            try {
+                const response = await fetch('/get-hosts', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                const data = await response.json();
+                hosts = data.hosts || [];
+                hostGroups = data.hostGroups || [];
+                updateInventoryDisplay();
+                updateHostsList();
+                updateHostGroupSelect();
+                updateTargetHostsSelect();
+                updateGroupsList();
+            } catch (error) {
+                console.error('Error loading hosts data:', error);
+                // Fallback to default data if server is not available
+                hosts = [
+                    { group: 'ipe-store', hostname: 'store-01', ip: '192.168.200.1', username: 'root', sshKey: '~/.ssh/id_ed25519' },
+                    { group: 'proxmox-indobsd', hostname: 'alpha', ip: '192.168.255.1', username: 'root', sshKey: '~/.ssh/id_ed25519' },
+                    { group: 'proxmox-indobsd', hostname: 'bravo', ip: '192.168.255.2', username: 'root', sshKey: '~/.ssh/id_ed25519' },
+                    { group: 'proxmox-indobsd', hostname: 'charlie', ip: '192.168.255.3', username: 'root', sshKey: '~/.ssh/id_ed25519' },
+                    { group: 'proxmox-idbsd-biz', hostname: 'mercurius', ip: '172.16.214.5', username: 'root', sshKey: '~/.ssh/id_ed25519' },
+                    { group: 'proxmox-idbsd-biz', hostname: 'venus', ip: '172.16.214.6', username: 'root', sshKey: '~/.ssh/id_ed25519' },
+                    { group: 'proxmox-idbsd-biz', hostname: 'bumi', ip: '172.16.214.7', username: 'root', sshKey: '~/.ssh/id_ed25519' },
+                    { group: 'proxmox-idbsd-biz2', hostname: 'mars', ip: '172.16.214.8', username: 'root', sshKey: '~/.ssh/id_ed25519' },
+                    { group: 'proxmox-idbsd-biz2', hostname: 'jupiter', ip: '172.16.214.9', username: 'root', sshKey: '~/.ssh/id_ed25519' },
+                    { group: 'proxmox-idbsd-biz2', hostname: 'saturnus', ip: '172.16.214.10', username: 'root', sshKey: '~/.ssh/id_ed25519' }
+                ];
+                hostGroups = [
+                    { name: 'ipe-store', description: 'IPE Store servers' },
+                    { name: 'proxmox-indobsd', description: 'Proxmox IndoBSD core servers' },
+                    { name: 'proxmox-idbsd-biz', description: 'Proxmox IDBSD business servers' },
+                    { name: 'proxmox-idbsd-biz2', description: 'Proxmox IDBSD business secondary servers' },
+                    { name: 'webservers', description: 'Web server group' },
+                    { name: 'dbservers', description: 'Database server group' },
+                    { name: 'loadbalancers', description: 'Load balancer group' }
+                ];
+            }
+        }
+
+        // Save hosts data to server
+        async function saveHostsData() {
+            try {
+                const response = await fetch('/save-hosts', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        hosts: hosts,
+                        hostGroups: hostGroups
+                    })
+                });
+                const result = await response.json();
+                if (result.status === 'saved') {
+                    console.log('Hosts data saved successfully');
+                    return true;
+                } else {
+                    console.error('Failed to save hosts data:', result.error);
+                    return false;
+                }
+            } catch (error) {
+                console.error('Error saving hosts data:', error);
+                return false;
+            }
+        }
+
+        // Client-side routing
+        function navigateTo(path) {
+            // Prevent default link behavior
+            event.preventDefault();
+
+            // Update URL without page reload
+            window.history.pushState(null, '', path);
+
+            // Handle route
+            handleRoute(path);
+        }
+
+        function handleRoute(path) {
+            // Map paths to section names
+            const routeMap = {
+                '/': 'dashboard',
+                '/dashboard': 'dashboard',
+                '/playbook': 'playbooks',
+                '/inventory': 'inventory',
+                '/execute': 'execute',
+                '/run-playbook': 'execute',
+                '/history': 'history'
+            };
+
+            const sectionName = routeMap[path] || 'dashboard';
+            showSectionByName(sectionName);
+        }
+
+        function showSectionByName(sectionName) {
+            // Hide all sections
+            document.querySelectorAll('.content-section').forEach(section => {
+                section.classList.add('d-none');
+            });
+
+            // Remove active class from nav links
+            document.querySelectorAll('.sidebar .nav-link').forEach(link => {
+                link.classList.remove('active');
+            });
+
+            // Show selected section
+            document.getElementById(sectionName + '-section').classList.remove('d-none');
+
+            // Add active class to corresponding nav link
+            const navLink = document.querySelector(`.sidebar .nav-link[href="/${sectionName === 'playbooks' ? 'playbook' : sectionName}"]`);
+            if (navLink) {
+                navLink.classList.add('active');
+            }
+
+            // Load data for specific sections
+            if (sectionName === 'history') {
+                loadExecutionHistory();
+            }
+
+            currentSection = sectionName;
+        }
+
+        // Navigation (legacy function for backward compatibility)
+        function showSection(sectionName) {
+            // Hide all sections
+            document.querySelectorAll('.content-section').forEach(section => {
+                section.classList.add('d-none');
+            });
+
+            // Remove active class from nav links
+            document.querySelectorAll('.sidebar .nav-link').forEach(link => {
+                link.classList.remove('active');
+            });
+
+            // Show selected section
+            document.getElementById(sectionName + '-section').classList.remove('d-none');
+
+            // Add active class to corresponding nav link
+            const navLink = document.querySelector(`.sidebar .nav-link[href="/${sectionName === 'playbooks' ? 'playbook' : sectionName}"]`);
+            if (navLink) {
+                navLink.classList.add('active');
+            }
+
+            currentSection = sectionName;
+        }
+
+        // Dashboard functions
+        function refreshDashboard() {
+            // Simulate refreshing dashboard data
+            document.getElementById('active-jobs').textContent = Math.floor(Math.random() * 5);
+            document.getElementById('total-hosts').textContent = hosts.length;
+            document.getElementById('successful-runs').textContent = Math.floor(Math.random() * 20);
+            document.getElementById('failed-runs').textContent = Math.floor(Math.random() * 3);
+
+            addActivity('Dashboard refreshed');
+        }
+
+        function addActivity(message) {
+            const activityList = document.getElementById('recent-activity');
+            const newActivity = document.createElement('div');
+            newActivity.className = 'list-group-item';
+            newActivity.innerHTML = `
+                <i class="fas fa-info-circle text-info me-2"></i>
+                ${message}
+                <small class="text-muted float-end">${new Date().toLocaleTimeString()}</small>
+            `;
+            activityList.insertBefore(newActivity, activityList.firstChild);
+        }
+
+        // Playbook functions
+        function createNewPlaybook() {
+            document.getElementById('playbook-name').value = 'new-playbook';
+            document.getElementById('target-hosts').value = 'all';
+            document.getElementById('tasks-container').innerHTML = '';
+            addTask();
+            generatePlaybook();
+        }
+
+        function addTask() {
+            const taskHtml = `
+                <div class="task-item mb-3 p-3 border rounded">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <input type="text" class="form-control mb-2" placeholder="Task name" value="New Task">
+                            <select class="form-select" onchange="updateTaskModule(this)">
+                                <option value="apt">Install Package (apt)</option>
+                                <option value="service">Manage Service</option>
+                                <option value="copy">Copy File</option>
+                                <option value="template">Template</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <input type="text" class="form-control" placeholder="Parameters">
+                        </div>
+                        <div class="col-md-1">
+                            <button class="btn btn-danger btn-sm" onclick="removeTask(this)">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('tasks-container').insertAdjacentHTML('beforeend', taskHtml);
+        }
+
+        function removeTask(button) {
+            button.closest('.task-item').remove();
+        }
+
+        function updateTaskModule(select) {
+            const paramInput = select.closest('.row').querySelector('.col-md-5 input');
+            switch(select.value) {
+                case 'apt':
+                    paramInput.placeholder = 'Package name';
+                    paramInput.value = 'apache2';
+                    break;
+                case 'service':
+                    paramInput.placeholder = 'Service name';
+                    paramInput.value = 'apache2';
+                    break;
+                case 'copy':
+                    paramInput.placeholder = 'Source file';
+                    paramInput.value = '/path/to/source';
+                    break;
+                case 'template':
+                    paramInput.placeholder = 'Template file';
+                    paramInput.value = 'template.j2';
+                    break;
+            }
+        }
+
+        function generatePlaybook() {
+            const playbookName = document.getElementById('playbook-name').value;
+            const targetHosts = document.getElementById('target-hosts').value;
+
+            let yaml = `---
+- name: ${playbookName}
+  hosts: ${targetHosts}
+  become: yes
+
+  tasks:`;
+
+            const taskItems = document.querySelectorAll('.task-item');
+            taskItems.forEach(item => {
+                const taskName = item.querySelector('input[placeholder="Task name"]').value;
+                const module = item.querySelector('select').value;
+                const params = item.querySelector('.col-md-5 input').value;
+
+                yaml += `
+  - name: ${taskName}`;
+
+                switch(module) {
+                    case 'apt':
+                        yaml += `
+    apt:
+      name: ${params}
+      state: present`;
+                        break;
+                    case 'service':
+                        yaml += `
+    service:
+      name: ${params}
+      state: started
+      enabled: yes`;
+                        break;
+                    case 'copy':
+                        yaml += `
+    copy:
+      src: ${params}
+      dest: /tmp/`;
+                        break;
+                    case 'template':
+                        yaml += `
+    template:
+      src: ${params}
+      dest: /tmp/`;
+                        break;
+                }
+            });
+
+            document.getElementById('playbook-yaml').textContent = yaml;
+        }
+
+        // Inventory functions
+        function addHost() {
+            // Reset form with confirmation
+            if (confirm('Reset the host configuration form? Any unsaved changes will be lost.')) {
+                document.getElementById('hostname').value = '';
+                document.getElementById('ip-address').value = '';
+                document.getElementById('username').value = 'ubuntu';
+                document.getElementById('host-group').value = 'ipe-store';
+                addActivity('🔄 Host configuration form reset');
+            }
+        }
+
+        async function addHostToInventory() {
+            const group = document.getElementById('host-group').value;
+            const hostname = document.getElementById('hostname').value.trim();
+            const ip = document.getElementById('ip-address').value.trim();
+            const username = document.getElementById('username').value.trim();
+            const sshKey = document.getElementById('ssh-key').value.trim();
+
+            if (!hostname || !ip) {
+                alert('❌ Please fill in both hostname and IP address');
+                return;
+            }
+
+            // Basic IP validation
+            const ipRegex = /^(\d{1,3}\.){3}\d{1,3}$/;
+            if (!ipRegex.test(ip)) {
+                alert('❌ Please enter a valid IP address');
+                return;
+            }
+
+            // Check if hostname already exists
+            const existingHost = hosts.find(h => h.hostname === hostname);
+            if (existingHost) {
+                alert(`❌ Host "${hostname}" already exists in group "${existingHost.group}"`);
+                return;
+            }
+
+            // Set default configurations based on group
+            let defaultUser = username || 'ubuntu';
+            let defaultSshKey = sshKey || '~/.ssh/id_ed25519';
+
+            if (group.includes('proxmox') || group === 'ipe-store') {
+                defaultUser = username || 'root';
+                defaultSshKey = sshKey || '~/.ssh/id_ed25519';
+            }
+
+            const host = {
+                group,
+                hostname,
+                ip,
+                username: defaultUser,
+                sshKey: defaultSshKey
+            };
+
+            hosts.push(host);
+            await saveHostsData(); // Save to server
+            updateInventoryDisplay();
+            updateHostsList();
+            updateTargetHostsSelect();
+
+            // Clear form after successful addition
+            document.getElementById('hostname').value = '';
+            document.getElementById('ip-address').value = '';
+
+            // Update save status
+            updateSaveStatus(false);
+
+            addActivity(`✅ Added host ${hostname} (${ip}) to ${group}`);
+
+            // Auto-save after adding host
+            setTimeout(() => {
+                if (confirm('💾 Host added successfully! Would you like to save the inventory now?')) {
+                    saveInventory();
+                }
+            }, 500);
+
+            // Show success message
+            alert(`✅ Host "${hostname}" successfully added to ${group}!`);
+        }
+
+        function updateInventoryDisplay() {
+            const groups = {};
+            hosts.forEach(host => {
+                if (!groups[host.group]) {
+                    groups[host.group] = [];
+                }
+                groups[host.group].push(`${host.hostname} ansible_host=${host.ip} ansible_user=${host.username}`);
+            });
+
+            let inventory = '';
+            Object.keys(groups).forEach(group => {
+                inventory += `[${group}]\n`;
+                groups[group].forEach(host => {
+                    inventory += `${host}\n`;
+                });
+                inventory += '\n';
+            });
+
+            inventory += `[all:vars]
+ansible_python_interpreter=/usr/bin/python3
+ansible_ssh_private_key_file=~/.ssh/id_ed25519`;
+
+            // Update both display and edit elements
+            document.getElementById('inventory-content-display').textContent = inventory;
+            document.getElementById('inventory-content-edit').value = inventory;
+        }
+
+        function updateHostsList() {
+            const hostsList = document.getElementById('hosts-list');
+            hostsList.innerHTML = '';
+
+            hosts.forEach((host, index) => {
+                const hostDiv = document.createElement('div');
+                hostDiv.className = 'inventory-item d-flex justify-content-between align-items-center';
+                hostDiv.innerHTML = `
+                    <div>
+                        <strong>${host.hostname}</strong> (${host.ip}) - ${host.group}
+                    </div>
+                    <button class="btn btn-danger btn-sm" onclick="removeHost(${index})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                `;
+                hostsList.appendChild(hostDiv);
+            });
+        }
+
+        async function removeHost(index) {
+            const host = hosts[index];
+            hosts.splice(index, 1);
+            await saveHostsData(); // Save to server
+            updateInventoryDisplay();
+            updateHostsList();
+            updateTargetHostsSelect();
+
+            // Update save status
+            updateSaveStatus(false);
+
+            addActivity(`🗑️ Removed host ${host.hostname}`);
+        }
+
+        function updateSaveStatus(isSaved = false) {
+            const statusElement = document.getElementById('save-status');
+            const saveBtn = document.querySelector('button[onclick="saveInventory()"]');
+            const quickSaveBtn = document.querySelector('.btn-outline-success');
+
+            if (isSaved) {
+                statusElement.innerHTML = '<i class="fas fa-check-circle text-success me-1"></i>All changes saved';
+                statusElement.className = 'text-success small';
+                saveBtn.classList.remove('btn-warning');
+                saveBtn.classList.add('btn-success');
+                if (quickSaveBtn) {
+                    quickSaveBtn.style.display = 'none';
+                }
+            } else {
+                statusElement.innerHTML = '<i class="fas fa-exclamation-triangle text-warning me-1"></i>Unsaved changes - Click Save to persist';
+                statusElement.className = 'text-warning small fw-bold';
+                saveBtn.classList.remove('btn-success');
+                saveBtn.classList.add('btn-warning');
+                if (quickSaveBtn) {
+                    quickSaveBtn.style.display = 'inline-block';
+                }
+            }
+        }
+
+        // Host Group Management Functions
+        function showAddGroupModal() {
+            document.getElementById('new-group-name').value = '';
+            document.getElementById('new-group-description').value = '';
+            const modal = new bootstrap.Modal(document.getElementById('addGroupModal'));
+            modal.show();
+        }
+
+        async function addHostGroup() {
+            const groupName = document.getElementById('new-group-name').value.trim();
+            const description = document.getElementById('new-group-description').value.trim();
+
+            if (!groupName) {
+                alert('❌ Please enter a group name');
+                return;
+            }
+
+            // Validate group name format
+            const nameRegex = /^[a-z0-9-]+$/;
+            if (!nameRegex.test(groupName)) {
+                alert('❌ Group name can only contain lowercase letters, numbers, and hyphens');
+                return;
+            }
+
+            // Check if group already exists
+            const existingGroup = hostGroups.find(g => g.name === groupName);
+            if (existingGroup) {
+                alert(`❌ Group "${groupName}" already exists`);
+                return;
+            }
+
+            // Add new group
+            const newGroup = {
+                name: groupName,
+                description: description || `${groupName} servers`
+            };
+
+            hostGroups.push(newGroup);
+            await saveHostsData(); // Save to server
+            updateHostGroupSelect();
+            updateGroupsList();
+
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addGroupModal'));
+            modal.hide();
+
+            updateSaveStatus(false);
+            addActivity(`➕ Added new host group: ${groupName}`);
+
+            // Auto-save after adding group
+            setTimeout(() => {
+                if (confirm('💾 Group added successfully! Would you like to save the inventory now?')) {
+                    saveInventory();
+                }
+            }, 500);
+
+            alert(`✅ Host group "${groupName}" added successfully!`);
+        }
+
+        async function removeHostGroup(index) {
+            const group = hostGroups[index];
+            if (confirm(`Are you sure you want to remove the "${group.name}" group? This will also remove all hosts in this group.`)) {
+                // Remove all hosts in this group
+                hosts = hosts.filter(host => host.group !== group.name);
+
+                // Remove the group
+                hostGroups.splice(index, 1);
+
+                await saveHostsData(); // Save to server
+                updateHostGroupSelect();
+                updateGroupsList();
+                updateInventoryDisplay();
+                updateHostsList();
+                updateTargetHostsSelect();
+
+                updateSaveStatus(false);
+                addActivity(`🗑️ Removed host group: ${group.name} and all its hosts`);
+            }
+        }
+
+        function updateHostGroupSelect() {
+            const select = document.getElementById('host-group');
+            select.innerHTML = '';
+
+            hostGroups.forEach(group => {
+                const option = document.createElement('option');
+                option.value = group.name;
+                option.textContent = `${group.name} - ${group.description}`;
+                select.appendChild(option);
+            });
+        }
+
+        function updateGroupsList() {
+            const groupsList = document.getElementById('groups-list');
+            groupsList.innerHTML = '';
+
+            hostGroups.forEach((group, index) => {
+                const groupDiv = document.createElement('div');
+                groupDiv.className = 'badge bg-primary me-2 mb-2 p-2 d-inline-flex align-items-center';
+                groupDiv.innerHTML = `
+                    <span class="me-2">${group.name}</span>
+                    <button class="btn btn-sm btn-outline-light me-1" onclick="editHostGroup(${index})" title="Edit group">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-light" onclick="removeHostGroup(${index})" title="Remove group">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+                groupsList.appendChild(groupDiv);
+            });
+        }
+
+        // Edit Group Functions
+        function editHostGroup(index) {
+            const group = hostGroups[index];
+            document.getElementById('edit-group-index').value = index;
+            document.getElementById('edit-group-name').value = group.name;
+            document.getElementById('edit-group-description').value = group.description || '';
+
+            const modal = new bootstrap.Modal(document.getElementById('editGroupModal'));
+            modal.show();
+        }
+
+        async function updateHostGroup() {
+            const index = document.getElementById('edit-group-index').value;
+            const newName = document.getElementById('edit-group-name').value.trim();
+            const newDescription = document.getElementById('edit-group-description').value.trim();
+
+            if (!newName) {
+                alert('❌ Please enter a group name');
+                return;
+            }
+
+            // Validate group name format
+            const nameRegex = /^[a-z0-9-]+$/;
+            if (!nameRegex.test(newName)) {
+                alert('❌ Group name can only contain lowercase letters, numbers, and hyphens');
+                return;
+            }
+
+            // Check if new name conflicts with existing groups (excluding current group)
+            const existingGroup = hostGroups.find((g, i) => i !== parseInt(index) && g.name === newName);
+            if (existingGroup) {
+                alert(`❌ Group "${newName}" already exists`);
+                return;
+            }
+
+            const oldName = hostGroups[index].name;
+
+            // Update group
+            hostGroups[index].name = newName;
+            hostGroups[index].description = newDescription || `${newName} servers`;
+
+            // Update all hosts in this group to use the new group name
+            if (oldName !== newName) {
+                hosts.forEach(host => {
+                    if (host.group === oldName) {
+                        host.group = newName;
+                    }
+                });
+            }
+
+            await saveHostsData(); // Save to server
+            updateHostGroupSelect();
+            updateGroupsList();
+            updateInventoryDisplay();
+            updateHostsList();
+            updateTargetHostsSelect();
+
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('editGroupModal'));
+            modal.hide();
+
+            updateSaveStatus(false);
+            addActivity(`✏️ Updated host group: ${oldName} → ${newName}`);
+
+            alert(`✅ Host group updated successfully!`);
+        }
+
+        // Edit Host Functions
+        function editHost(index) {
+            const host = hosts[index];
+            document.getElementById('edit-host-index').value = index;
+
+            // Populate group select
+            const groupSelect = document.getElementById('edit-host-group');
+            groupSelect.innerHTML = '';
+            hostGroups.forEach(group => {
+                const option = document.createElement('option');
+                option.value = group.name;
+                option.textContent = `${group.name} - ${group.description}`;
+                if (group.name === host.group) {
+                    option.selected = true;
+                }
+                groupSelect.appendChild(option);
+            });
+
+            document.getElementById('edit-hostname').value = host.hostname;
+            document.getElementById('edit-ip-address').value = host.ip;
+            document.getElementById('edit-username').value = host.username;
+            document.getElementById('edit-ssh-key').value = host.sshKey;
+
+            const modal = new bootstrap.Modal(document.getElementById('editHostModal'));
+            modal.show();
+        }
+
+        async function updateHost() {
+            const index = document.getElementById('edit-host-index').value;
+            const group = document.getElementById('edit-host-group').value;
+            const hostname = document.getElementById('edit-hostname').value.trim();
+            const ip = document.getElementById('edit-ip-address').value.trim();
+            const username = document.getElementById('edit-username').value.trim();
+            const sshKey = document.getElementById('edit-ssh-key').value.trim();
+
+            if (!hostname || !ip) {
+                alert('❌ Please fill in both hostname and IP address');
+                return;
+            }
+
+            // Basic IP validation
+            const ipRegex = /^(\d{1,3}\.){3}\d{1,3}$/;
+            if (!ipRegex.test(ip)) {
+                alert('❌ Please enter a valid IP address');
+                return;
+            }
+
+            // Check if hostname already exists (excluding current host)
+            const existingHost = hosts.find((h, i) => i !== parseInt(index) && h.hostname === hostname);
+            if (existingHost) {
+                alert(`❌ Host "${hostname}" already exists in group "${existingHost.group}"`);
+                return;
+            }
+
+            const oldHostname = hosts[index].hostname;
+
+            // Update host
+            hosts[index].group = group;
+            hosts[index].hostname = hostname;
+            hosts[index].ip = ip;
+            hosts[index].username = username || 'ubuntu';
+            hosts[index].sshKey = sshKey || '~/.ssh/id_ed25519';
+
+            await saveHostsData(); // Save to server
+            updateInventoryDisplay();
+            updateHostsList();
+            updateTargetHostsSelect();
+
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('editHostModal'));
+            modal.hide();
+
+            updateSaveStatus(false);
+            addActivity(`✏️ Updated host: ${oldHostname} → ${hostname}`);
+
+            alert(`✅ Host "${hostname}" updated successfully!`);
+        }
+
+        // Inventory Edit Functions
+        function enableInventoryEdit() {
+            const displayElement = document.getElementById('inventory-content-display');
+            const editElement = document.getElementById('inventory-content-edit');
+            const editBtn = document.getElementById('edit-inventory-btn');
+            const saveBtn = document.getElementById('save-inventory-edit-btn');
+            const cancelBtn = document.getElementById('cancel-inventory-edit-btn');
+
+            // Copy current content to edit textarea
+            editElement.value = displayElement.textContent;
+
+            // Toggle visibility
+            displayElement.style.display = 'none';
+            editElement.style.display = 'block';
+            editBtn.style.display = 'none';
+            saveBtn.style.display = 'inline-block';
+            cancelBtn.style.display = 'inline-block';
+
+            addActivity('📝 Started editing inventory file');
+        }
+
+        function cancelInventoryEdit() {
+            const displayElement = document.getElementById('inventory-content-display');
+            const editElement = document.getElementById('inventory-content-edit');
+            const editBtn = document.getElementById('edit-inventory-btn');
+            const saveBtn = document.getElementById('save-inventory-edit-btn');
+            const cancelBtn = document.getElementById('cancel-inventory-edit-btn');
+
+            // Toggle visibility back
+            displayElement.style.display = 'block';
+            editElement.style.display = 'none';
+            editBtn.style.display = 'inline-block';
+            saveBtn.style.display = 'none';
+            cancelBtn.style.display = 'none';
+
+            addActivity('❌ Cancelled inventory editing');
+        }
+
+        function saveInventoryEdit() {
+            const displayElement = document.getElementById('inventory-content-display');
+            const editElement = document.getElementById('inventory-content-edit');
+            const newContent = editElement.value.trim();
+
+            if (!newContent) {
+                alert('❌ Inventory content cannot be empty');
+                return;
+            }
+
+            // Update display
+            displayElement.textContent = newContent;
+
+            // Toggle visibility back
+            cancelInventoryEdit();
+
+            // Mark as unsaved
+            updateSaveStatus(false);
+
+            addActivity('📝 Inventory content updated via direct edit');
+            alert('✅ Inventory content updated! Click "Save Inventory" to persist changes.');
+        }
+
+        function updateHostsList() {
+            const hostsList = document.getElementById('hosts-list');
+            hostsList.innerHTML = '';
+
+            if (hosts.length === 0) {
+                hostsList.innerHTML = '<div class="inventory-item text-muted">No hosts configured</div>';
+                return;
+            }
+
+            hosts.forEach((host, index) => {
+                const hostDiv = document.createElement('div');
+                hostDiv.className = 'inventory-item d-flex justify-content-between align-items-center';
+                hostDiv.innerHTML = `
+                    <div>
+                        <strong>${host.hostname}</strong> (${host.ip}) - ${host.group}
+                        <br><small class="text-muted">User: ${host.username}, Key: ${host.sshKey}</small>
+                    </div>
+                    <div>
+                        <button class="btn btn-warning btn-sm me-2" onclick="editHost(${index})" title="Edit host">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-danger btn-sm" onclick="removeHost(${index})" title="Remove host">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                hostsList.appendChild(hostDiv);
+            });
+        }
+
+        function updateTargetHostsSelect() {
+            // Update Execute section dropdown
+            const executeSelect = document.getElementById('target-hosts-select');
+            executeSelect.innerHTML = '<option value="">All hosts</option>';
+
+            // Add individual hosts for Execute section (without -l prefix)
+            hosts.forEach(host => {
+                const option = document.createElement('option');
+                option.value = host.hostname;
+                option.textContent = `${host.hostname} (${host.group})`;
+                executeSelect.appendChild(option);
+            });
+
+            // Add groups for Execute section (without -l prefix)
+            hostGroups.forEach(group => {
+                const option = document.createElement('option');
+                option.value = group.name;
+                option.textContent = `${group.name} (group)`;
+                executeSelect.appendChild(option);
+            });
+
+            // Update Playbooks section dropdown
+            const playbookSelect = document.getElementById('target-hosts');
+            playbookSelect.innerHTML = '<option value="all">All hosts</option>';
+
+            // Add individual hosts for Playbooks section
+            hosts.forEach(host => {
+                const option = document.createElement('option');
+                option.value = host.hostname;
+                option.textContent = `${host.hostname} (${host.group})`;
+                playbookSelect.appendChild(option);
+            });
+
+            // Add groups for Playbooks section
+            hostGroups.forEach(group => {
+                const option = document.createElement('option');
+                option.value = group.name;
+                option.textContent = `${group.name} (group)`;
+                playbookSelect.appendChild(option);
+            });
+        }
+
+        function saveInventory() {
+            // First update the inventory content from the current hosts/groups data
+            updateInventoryDisplay();
+
+            const inventoryContent = document.getElementById('inventory-content-display').textContent;
+
+            // Show loading state
+            const saveBtn = document.querySelector('button[onclick="saveInventory()"]');
+            const originalText = saveBtn.innerHTML;
+            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Saving...';
+            saveBtn.disabled = true;
+
+            fetch('/save-inventory', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ content: inventoryContent })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'saved') {
+                    alert('✅ Inventory saved successfully!');
+                    updateSaveStatus(true);
+                    addActivity('✅ Inventory saved to inventory.ini');
+
+                    // Update the display to show the saved content
+                    document.getElementById('inventory-content-display').textContent = inventoryContent;
+                    document.getElementById('inventory-content-edit').value = inventoryContent;
+                } else {
+                    alert('❌ Error saving inventory: ' + data.error);
+                }
+            })
+            .catch(error => {
+                alert('❌ Error saving inventory: ' + error.message);
+                console.error('Save error:', error);
+            })
+            .finally(() => {
+                // Restore button state
+                saveBtn.innerHTML = originalText;
+                saveBtn.disabled = false;
+            });
+        }
+
+        async function syncInventory() {
+            // Show loading state
+            const syncBtn = document.querySelector('button[onclick="syncInventory()"]');
+            const originalText = syncBtn.innerHTML;
+            syncBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Syncing...';
+            syncBtn.disabled = true;
+
+            try {
+                const response = await fetch('/sync-inventory', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                const data = await response.json();
+
+                if (data.status === 'synced') {
+                    alert('✅ Inventory synced from hosts data successfully!');
+                    addActivity('🔄 Inventory synced from hosts.json to inventory.ini');
+
+                    // Reload the inventory display
+                    updateInventoryDisplay();
+                    updateSaveStatus(true);
+                } else {
+                    alert('❌ Error syncing inventory: ' + data.error);
+                }
+            } catch (error) {
+                alert('❌ Error syncing inventory: ' + error.message);
+                console.error('Sync error:', error);
+            } finally {
+                // Restore button state
+                syncBtn.innerHTML = originalText;
+                syncBtn.disabled = false;
+            }
+        }
+
+        // Execute functions
+        function updatePlaybookFile() {
+            const select = document.getElementById('playbook-select');
+            const input = document.getElementById('playbook-file');
+            const selectedValue = select.value;
+
+            if (selectedValue) {
+                input.value = selectedValue;
+                updateCommandPreview();
+            }
+        }
+
+        function updateCommandPreview() {
+            const playbookFile = document.getElementById('playbook-file').value || document.getElementById('playbook-select').value;
+            const inventoryFile = document.getElementById('inventory-file').value;
+            const targetHosts = document.getElementById('target-hosts-select').value;
+            const options = document.getElementById('ansible-options').value;
+
+            let command = `ansible-playbook -i ${inventoryFile}`;
+            if (targetHosts) {
+                command += ` -l ${targetHosts}`;
+            }
+            command += ` ${playbookFile}`;
+            if (options) {
+                command += ` ${options}`;
+            }
+
+            document.getElementById('command-preview').textContent = command;
+
+            // Load template variables for the selected playbook
+            loadTemplateVariables(playbookFile, inventoryFile, targetHosts);
+        }
+
+        function loadTemplateVariables(playbookFile, inventoryFile, targetHosts) {
+            if (!playbookFile) {
+                document.getElementById('template-vars-section').style.display = 'none';
+                return;
+            }
+
+            fetch('/get-template-vars', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    playbook: playbookFile,
+                    inventory: inventoryFile,
+                    target_hosts: targetHosts
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.variables && data.variables.length > 0) {
+                    displayTemplateVariables(data.variables);
+                    document.getElementById('template-vars-section').style.display = 'block';
+                } else {
+                    document.getElementById('template-vars-section').style.display = 'none';
+                }
+            })
+            .catch(error => {
+                console.error('Error loading template variables:', error);
+                document.getElementById('template-vars-section').style.display = 'none';
+            });
+        }
+
+        function displayTemplateVariables(variables) {
+            const container = document.getElementById('template-vars-list');
+            container.innerHTML = '';
+
+            variables.forEach(variable => {
+                const varDiv = document.createElement('div');
+                varDiv.className = 'mb-3';
+                varDiv.innerHTML = `
+                    <label class="form-label">
+                        <strong>$${variable.name}</strong>
+                        <small class="text-muted">(${variable.description})</small>
+                    </label>
+                    <input type="text"
+                           class="form-control template-var-input"
+                           data-var-name="${variable.name}"
+                           placeholder="${variable.suggestion || 'Enter value'}"
+                           value="${variable.suggestion || ''}">
+                    <small class="text-muted">Suggestion: ${variable.suggestion || 'None'}</small>
+                `;
+                container.appendChild(varDiv);
+            });
+        }
+
+        function testTemplateVariables() {
+            const playbookSelect = document.getElementById('playbook-select').value;
+            const playbookFile = document.getElementById('playbook-file').value;
+            const inventoryFile = document.getElementById('inventory-file').value;
+            const targetHosts = document.getElementById('target-hosts-select').value;
+
+            // Use selected playbook if no custom file is entered
+            const finalPlaybook = playbookFile || playbookSelect;
+
+            if (!finalPlaybook) {
+                alert('❌ Please select a playbook first');
+                return;
+            }
+
+            // Collect template variables from the UI
+            const templateVars = {};
+            const templateVarInputs = document.querySelectorAll('.template-var-input');
+            templateVarInputs.forEach(input => {
+                const varName = input.getAttribute('data-var-name');
+                const varValue = input.value.trim();
+                if (varValue) {
+                    templateVars[varName] = varValue;
+                }
+            });
+
+            // Show execution modal for template testing
+            const modal = new bootstrap.Modal(document.getElementById('executionModal'));
+            modal.show();
+
+            // Update modal for template testing
+            document.getElementById('executionModalLabel').innerHTML = '<i class="fas fa-eye me-2"></i>Template Variable Testing';
+            document.getElementById('modal-command-preview').textContent = `Testing template variables for: ${finalPlaybook}`;
+
+            // Reset execution state
+            document.getElementById('execution-status').className = 'badge bg-info';
+            document.getElementById('execution-status').textContent = 'Testing...';
+            document.getElementById('execution-timer').textContent = '00:00:00';
+            document.getElementById('modal-cancel-btn').style.display = 'none';
+
+            const output = document.getElementById('modal-execution-output');
+            updateExecutionOutput(`🔍 Testing template variables for: ${finalPlaybook}\n\n📝 Template variables to be processed:\n`);
+
+            let outputText = `🔍 Testing template variables for: ${finalPlaybook}\n\n📝 Template variables to be processed:\n`;
+
+            if (Object.keys(templateVars).length > 0) {
+                Object.entries(templateVars).forEach(([key, value]) => {
+                    outputText += `  $${key} = "${value}"\n`;
+                });
+            } else {
+                outputText += `  (No template variables found or set)\n`;
+            }
+
+            outputText += `\n⏳ Processing template...\n\n`;
+            updateExecutionOutput(outputText);
+
+            // Test template processing by sending to server
+            fetch('/test-template', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    playbook: finalPlaybook,
+                    inventory: inventoryFile,
+                    target_hosts: targetHosts,
+                    template_vars: templateVars
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    updateExecutionOutput(output.textContent + `✅ Template processing successful!\n\n📄 Processed playbook preview:\n---\n${data.processed_content}\n---\n\n🎯 Template variables were successfully replaced.\n🚀 Ready for execution!\n`);
+                    document.getElementById('execution-status').className = 'badge bg-success';
+                    document.getElementById('execution-status').textContent = 'Test Completed';
+                } else {
+                    updateExecutionOutput(output.textContent + `❌ Template processing failed: ${data.error}\n`);
+                    document.getElementById('execution-status').className = 'badge bg-danger';
+                    document.getElementById('execution-status').textContent = 'Test Failed';
+                }
+            })
+            .catch(error => {
+                updateExecutionOutput(output.textContent + `❌ Error testing template: ${error.message}\n`);
+                console.error('Template test error:', error);
+                document.getElementById('execution-status').className = 'badge bg-danger';
+                document.getElementById('execution-status').textContent = 'Test Error';
+            });
+        }
+
+        // Animation functions for live execution output
+        let cursorAnimation = null;
+        let loadingDotsAnimation = null;
+        let currentOutputText = '';
+
+        function startCursorAnimation() {
+            const output = document.getElementById('modal-execution-output');
+            let cursorVisible = true;
+
+            cursorAnimation = setInterval(() => {
+                const currentText = output.textContent;
+                if (cursorVisible) {
+                    if (!currentText.endsWith('█')) {
+                        output.textContent = currentText + '█';
+                    }
+                } else {
+                    if (currentText.endsWith('█')) {
+                        output.textContent = currentText.slice(0, -1);
+                    }
+                }
+                cursorVisible = !cursorVisible;
+                // Auto-scroll to bottom
+                output.scrollTop = output.scrollHeight;
+            }, 500);
+        }
+
+        function stopCursorAnimation() {
+            if (cursorAnimation) {
+                clearInterval(cursorAnimation);
+                cursorAnimation = null;
+                const output = document.getElementById('modal-execution-output');
+                // Remove cursor if present
+                if (output.textContent.endsWith('█')) {
+                    output.textContent = output.textContent.slice(0, -1);
+                }
+            }
+        }
+
+        function startLoadingDotsAnimation() {
+            const output = document.getElementById('modal-execution-output');
+            let dots = 0;
+            currentOutputText = output.textContent;
+
+            loadingDotsAnimation = setInterval(() => {
+                dots = (dots + 1) % 4;
+                const dotsText = '.'.repeat(dots);
+                output.textContent = currentOutputText + '⏳ Processing' + dotsText;
+                // Auto-scroll to bottom
+                output.scrollTop = output.scrollHeight;
+            }, 500);
+        }
+
+        function stopLoadingDotsAnimation() {
+            if (loadingDotsAnimation) {
+                clearInterval(loadingDotsAnimation);
+                loadingDotsAnimation = null;
+                const output = document.getElementById('modal-execution-output');
+                // Remove loading dots if present
+                if (output.textContent.includes('⏳ Processing')) {
+                    output.textContent = currentOutputText;
+                }
+            }
+        }
+
+        function updateExecutionOutput(newText) {
+            const output = document.getElementById('modal-execution-output');
+
+            // Stop animations temporarily
+            stopCursorAnimation();
+            stopLoadingDotsAnimation();
+
+            // Update text - use innerHTML to render HTML tags properly
+            output.innerHTML = newText;
+            currentOutputText = newText;
+
+            // Auto-scroll to bottom only if enabled
+            if (autoScrollEnabled) {
+                output.scrollTop = output.scrollHeight;
+            }
+
+            // Restart cursor animation if execution is still running
+            if (document.getElementById('execution-status').textContent === 'Running...' ||
+                document.getElementById('execution-status').textContent === 'Starting...') {
+                startCursorAnimation();
+            }
+        }
+
+        function executePlaybook() {
+            const playbookSelect = document.getElementById('playbook-select').value;
+            const playbookFile = document.getElementById('playbook-file').value;
+            const inventoryFile = document.getElementById('inventory-file').value;
+            const targetHosts = document.getElementById('target-hosts-select').value;
+            const options = document.getElementById('ansible-options').value;
+
+            // Use selected playbook if no custom file is entered
+            const finalPlaybook = playbookFile || playbookSelect;
+
+            if (!finalPlaybook) {
+                alert('❌ Please select a playbook first');
+                return;
+            }
+
+            let command = `ansible-playbook -i ${inventoryFile}`;
+            if (targetHosts) {
+                command += ` -l ${targetHosts}`;
+            }
+            command += ` ${finalPlaybook}`;
+            if (options) {
+                command += ` ${options}`;
+            }
+
+            document.getElementById('command-preview').textContent = command;
+
+            // Collect template variables from the UI
+            const templateVars = {};
+            const templateVarInputs = document.querySelectorAll('.template-var-input');
+            templateVarInputs.forEach(input => {
+                const varName = input.getAttribute('data-var-name');
+                const varValue = input.value.trim();
+                if (varValue) {
+                    templateVars[varName] = varValue;
+                }
+            });
+
+            // Add confirmation dialog for safety
+            const targetDescription = targetHosts ? ` on ${targetHosts}` : ' on ALL hosts';
+            let confirmMessage = `⚠️ WARNING: This will execute the Ansible playbook:\n\n${command}\n\n${targetDescription}\n\n`;
+
+            if (Object.keys(templateVars).length > 0) {
+                confirmMessage += `\n📝 Template variables:\n`;
+                Object.entries(templateVars).forEach(([key, value]) => {
+                    confirmMessage += `  $${key} = ${value}\n`;
+                });
+                confirmMessage += `\n`;
+            }
+
+            confirmMessage += `Are you sure you want to proceed?`;
+
+            if (!confirm(confirmMessage)) {
+                return; // User cancelled
+            }
+
+            // Show execution modal
+            const modal = new bootstrap.Modal(document.getElementById('executionModal'));
+            modal.show();
+
+            // Update modal command preview
+            document.getElementById('modal-command-preview').textContent = command;
+
+            // Reset execution state
+            document.getElementById('execution-status').className = 'badge bg-warning';
+            document.getElementById('execution-status').textContent = 'Starting...';
+            document.getElementById('execution-timer').textContent = '00:00:00';
+            document.getElementById('modal-cancel-btn').style.display = 'inline-block';
+            autoScrollEnabled = true; // Re-enable auto-scroll for new execution
+            updateAutoScrollButton(); // Update button appearance
+
+            const output = document.getElementById('modal-execution-output');
+            updateExecutionOutput(`🚀 Executing: ${command}\n\n⏳ Starting Ansible playbook execution with verbose output...\n\n`);
+
+            // Start execution timer
+            startExecutionTimer();
+
+            // Prepare data for execution
+            const executionData = {
+                command: command,
+                playbook: finalPlaybook,
+                inventory: inventoryFile,
+                target_hosts: targetHosts,
+                options: options,
+                template_vars: templateVars
+            };
+
+            // Make AJAX call to start execution
+            fetch('/execute', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(executionData)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                const executionId = data.execution_id;
+                let outputMessage = `📋 Execution ID: ${executionId}\n\n`;
+
+                // Show template processing information if available
+                if (data.template_processed && data.processed_content) {
+                    outputMessage += `📝 Template Processing Complete!\n`;
+                    outputMessage += `� Variables applied: ${Object.keys(data.template_vars).join(', ')}\n\n`;
+                    outputMessage += `📄 Processed Playbook Content:\n`;
+                    outputMessage += `---\n${data.processed_content}\n---\n\n`;
+                }
+
+                updateExecutionOutput(output.textContent + outputMessage);
+
+                // Update status
+                document.getElementById('execution-status').className = 'badge bg-info';
+                document.getElementById('execution-status').textContent = 'Running...';
+
+                // Start streaming output
+                startExecutionStream(executionId, finalPlaybook);
+
+                // Also start system log streaming
+                if (!isLogStreaming) {
+                    startLogStreaming();
+                }
+            })
+            .catch(error => {
+                console.error('Execution start error:', error);
+                stopCursorAnimation();
+                stopLoadingDotsAnimation();
+                updateExecutionOutput(output.textContent + `\n❌ Failed to start execution:\nError: ${error.message}\n\n🔧 Troubleshooting tips:\n• Check if playbook file exists: ${finalPlaybook}\n• Check if inventory file exists: ${inventoryFile}\n• Verify target hosts are correct: ${targetHosts}\n• Check server logs for more details\n\n`);
+                resetExecutionButtons();
+                document.getElementById('execution-status').className = 'badge bg-danger';
+                document.getElementById('execution-status').textContent = 'Failed to Start';
+                addActivity(`❌ Failed to start playbook: ${finalPlaybook}`);
+            });
+        }
+
+        function startExecutionStream(executionId, playbookName) {
+            const output = document.getElementById('modal-execution-output');
+            const eventSource = new EventSource(`/execute/${executionId}`);
+
+            console.log(`🔄 Starting EventSource for execution: ${executionId}`);
+
+            // Start loading animation
+            startLoadingDotsAnimation();
+
+            // Set up connection timeout
+            let connectionTimeout = setTimeout(() => {
+                console.warn('EventSource connection timeout - no data received');
+                eventSource.close();
+                updateExecutionOutput(output.textContent + '\n⏰ Connection timeout. Execution may still be running on server.\n');
+                document.getElementById('execution-status').className = 'badge bg-warning';
+                document.getElementById('execution-status').textContent = 'Timeout';
+            }, 30000); // 30 second timeout
+
+            eventSource.onopen = function(event) {
+                console.log(`✅ EventSource opened for execution: ${executionId}`);
+                updateExecutionOutput(output.textContent + `🔗 Connected to execution stream\n`);
+                clearTimeout(connectionTimeout); // Clear timeout on successful connection
+            };
+
+            eventSource.onmessage = function(event) {
+                clearTimeout(connectionTimeout); // Clear timeout on data received
+                try {
+                    const data = JSON.parse(event.data);
+                    console.log(`📨 Received data:`, data);
+
+                    if (data.type === 'output') {
+                        // Stop loading animation and start cursor animation
+                        stopLoadingDotsAnimation();
+                        startCursorAnimation();
+
+                        // Update output with new data
+                        updateExecutionOutput(output.textContent + data.data + '\n');
+                    } else if (data.type === 'status') {
+                        console.log(`📊 Status update: ${data.data}`);
+                        if (data.data === 'completed') {
+                            autoScrollEnabled = false; // Disable auto-scroll when execution completes
+                            updateAutoScrollButton(); // Update button appearance
+                            stopCursorAnimation();
+                            stopLoadingDotsAnimation();
+                            updateExecutionOutput(output.textContent + '\n✅ Playbook execution completed successfully!\n');
+                            eventSource.close();
+                            document.getElementById('execution-status').className = 'badge bg-success';
+                            document.getElementById('execution-status').textContent = 'Completed';
+                            document.getElementById('modal-cancel-btn').style.display = 'none';
+                            stopExecutionTimer();
+                            addActivity(`✅ Successfully executed playbook: ${playbookName}`);
+                        } else if (data.data === 'failed') {
+                            autoScrollEnabled = false; // Disable auto-scroll when execution fails
+                            updateAutoScrollButton(); // Update button appearance
+                            stopCursorAnimation();
+                            stopLoadingDotsAnimation();
+                            updateExecutionOutput(output.textContent + '\n❌ Playbook execution failed!\n');
+                            eventSource.close();
+                            document.getElementById('execution-status').className = 'badge bg-danger';
+                            document.getElementById('execution-status').textContent = 'Failed';
+                            document.getElementById('modal-cancel-btn').style.display = 'none';
+                            stopExecutionTimer();
+                            addActivity(`❌ Failed to execute playbook: ${playbookName}`);
+                        } else if (data.data === 'error') {
+                            autoScrollEnabled = false; // Disable auto-scroll when execution errors
+                            updateAutoScrollButton(); // Update button appearance
+                            stopCursorAnimation();
+                            stopLoadingDotsAnimation();
+                            updateExecutionOutput(output.textContent + '\n❌ Execution error occurred!\n');
+                            eventSource.close();
+                            document.getElementById('execution-status').className = 'badge bg-danger';
+                            document.getElementById('execution-status').textContent = 'Error';
+                            document.getElementById('modal-cancel-btn').style.display = 'none';
+                            stopExecutionTimer();
+                            addActivity(`❌ Error executing playbook: ${playbookName}`);
+                        } else if (data.data === 'cancelled') {
+                            autoScrollEnabled = false; // Disable auto-scroll when execution is cancelled
+                            updateAutoScrollButton(); // Update button appearance
+                            stopCursorAnimation();
+                            stopLoadingDotsAnimation();
+                            updateExecutionOutput(output.textContent + '\n🛑 Execution cancelled by user!\n');
+                            eventSource.close();
+                            document.getElementById('execution-status').className = 'badge bg-warning';
+                            document.getElementById('execution-status').textContent = 'Cancelled';
+                            document.getElementById('modal-cancel-btn').style.display = 'none';
+                            stopExecutionTimer();
+                            addActivity(`🛑 Cancelled execution of playbook: ${playbookName}`);
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error parsing EventSource data:', error);
+                    updateExecutionOutput(output.textContent + `\n❌ Error parsing execution data: ${error.message}\n`);
+                }
+            };
+
+            eventSource.onerror = function(event) {
+                console.error('EventSource error:', event);
+                stopCursorAnimation();
+                stopLoadingDotsAnimation();
+                updateExecutionOutput(output.textContent + '\n⚠️ Connection lost. Execution may still be running on server.\n');
+                document.getElementById('execution-status').className = 'badge bg-warning';
+                document.getElementById('execution-status').textContent = 'Connection Lost';
+                document.getElementById('modal-cancel-btn').style.display = 'none';
+                stopExecutionTimer();
+            };
+
+            // Store EventSource for cancellation
+            window.currentEventSource = eventSource;
+            window.currentExecutionId = executionId;
+        }
+
+        function cancelExecution() {
+            if (window.currentExecutionId && window.currentEventSource) {
+                const output = document.getElementById('modal-execution-output');
+
+                // Send cancel request
+                fetch('/cancel', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ execution_id: window.currentExecutionId })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    updateExecutionOutput(output.textContent + '\n🛑 Sending cancellation request...\n');
+                    document.getElementById('execution-status').textContent = 'Cancelling...';
+                })
+                .catch(error => {
+                    updateExecutionOutput(output.textContent + `\n❌ Error cancelling execution: ${error.message}\n`);
+                });
+            }
+        }
+
+        function closeExecution() {
+            // Stop all animations
+            stopCursorAnimation();
+            stopLoadingDotsAnimation();
+
+            // Close EventSource if still open
+            if (window.currentEventSource) {
+                window.currentEventSource.close();
+            }
+
+            // Reset execution state
+            stopExecutionTimer();
+            window.currentEventSource = null;
+            window.currentExecutionId = null;
+
+            // Reset modal state
+            document.getElementById('executionModalLabel').innerHTML = '<i class="fas fa-play-circle me-2"></i>Ansible Playbook Execution';
+            document.getElementById('execution-status').className = 'badge bg-secondary';
+            document.getElementById('execution-status').textContent = 'Ready';
+            document.getElementById('execution-timer').textContent = '00:00:00';
+            document.getElementById('modal-cancel-btn').style.display = 'none';
+        }
+
+        // Timer functions for execution tracking
+        let executionTimer = null;
+        let executionStartTime = null;
+
+        function startExecutionTimer() {
+            executionStartTime = new Date();
+            executionTimer = setInterval(updateExecutionTimer, 1000);
+        }
+
+        function stopExecutionTimer() {
+            if (executionTimer) {
+                clearInterval(executionTimer);
+                executionTimer = null;
+            }
+        }
+
+        function updateExecutionTimer() {
+            if (!executionStartTime) return;
+
+            const now = new Date();
+            const elapsed = Math.floor((now - executionStartTime) / 1000);
+
+            const hours = Math.floor(elapsed / 3600);
+            const minutes = Math.floor((elapsed % 3600) / 60);
+            const seconds = elapsed % 60;
+
+            const timeString = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            document.getElementById('execution-timer').textContent = timeString;
+        }
+
+        // Auto-scroll toggle function
+        function toggleAutoScroll() {
+            autoScrollEnabled = !autoScrollEnabled;
+            updateAutoScrollButton();
+            
+            // If enabling auto-scroll, immediately scroll to bottom
+            if (autoScrollEnabled) {
+                const output = document.getElementById('modal-execution-output');
+                output.scrollTop = output.scrollHeight;
+            }
+        }
+
+        // Update auto-scroll button appearance
+        function updateAutoScrollButton() {
+            const icon = document.getElementById('autoscroll-icon');
+            const text = document.getElementById('autoscroll-text');
+            const button = icon.parentElement;
+            
+            if (autoScrollEnabled) {
+                icon.className = 'fas fa-arrow-down me-1';
+                text.textContent = 'Auto-scroll';
+                button.className = 'btn btn-outline-success';
+            } else {
+                icon.className = 'fas fa-pause me-1';
+                text.textContent = 'Manual';
+                button.className = 'btn btn-outline-secondary';
+            }
+        }
+
+        // Utility functions for execution modal
+        function clearExecutionOutput() {
+            stopCursorAnimation();
+            stopLoadingDotsAnimation();
+            updateExecutionOutput('🚀 Execution output cleared...\n\n');
+        }
+
+        function downloadExecutionLog() {
+            const output = document.getElementById('modal-execution-output').textContent;
+            const command = document.getElementById('modal-command-preview').textContent;
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+
+            const logContent = `Ansible Execution Log\n`;
+            logContent += `Timestamp: ${new Date().toLocaleString()}\n`;
+            logContent += `Command: ${command}\n`;
+            logContent += `---\n\n${output}\n---\n`;
+
+            const blob = new Blob([logContent], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ansible-execution-${timestamp}.log`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function showCloseButton() {
+            const cancelBtn = document.getElementById('modal-cancel-btn');
+            if (cancelBtn) cancelBtn.style.display = 'none';
+        }
+
+        function resetExecutionButtons() {
+            const executeBtn = document.querySelector('button[onclick="executePlaybook()"]');
+            const cancelBtn = document.getElementById('modal-cancel-btn');
+            const closeBtn = document.querySelector('button[data-bs-dismiss="modal"]');
+
+            if (executeBtn) executeBtn.style.display = 'inline-block';
+            if (cancelBtn) cancelBtn.style.display = 'none';
+            if (closeBtn) closeBtn.style.display = 'inline-block';
+        }
+
+        function simulateMonitoringExecution() {
+            return `PLAY [System Health Monitoring] **********************************************\n\n` +
+                   `TASK [Gathering Facts] ******************************************************\n` +
+                   `ok: [alpha, bravo, charlie, mercurius, venus, bumi, mars, jupiter, saturnus, store-01, store-02, store-03]\n\n` +
+                   `TASK [Check disk usage] *****************************************************\n` +
+                   `ok: [all hosts] => {\n` +
+                   `    "changed": false,\n` +
+                   `    "stdout_lines": [\n` +
+                   `        "Filesystem      Size  Used Avail Use% Mounted on",\n` +
+                   `        "/dev/sda1        50G   15G   33G  31% /"\n` +
+                   `    ]\n` +
+                   `}\n\n` +
+                   `TASK [Check memory usage] **************************************************\n` +
+                   `ok: [all hosts] => {\n` +
+                   `    "stdout_lines": [\n` +
+                   `        "Mem:           8192       1024       7168"\n` +
+                   `    ]\n` +
+                   `}\n\n` +
+                   `TASK [Generate health report] **********************************************\n` +
+                   `ok: [all hosts]\n\n` +
+                   `PLAY RECAP *******************************************************************\n` +
+                   `alpha : ok=4 changed=0 unreachable=0 failed=0\n` +
+                   `bravo : ok=4 changed=0 unreachable=0 failed=0\n` +
+                   `charlie : ok=4 changed=0 unreachable=0 failed=0\n` +
+                   `mercurius : ok=4 changed=0 unreachable=0 failed=0\n` +
+                   `venus : ok=4 changed=0 unreachable=0 failed=0\n` +
+                   `bumi : ok=4 changed=0 unreachable=0 failed=0\n` +
+                   `mars : ok=4 changed=0 unreachable=0 failed=0\n` +
+                   `jupiter : ok=4 changed=0 unreachable=0 failed=0\n` +
+                   `saturnus : ok=4 changed=0 unreachable=0 failed=0\n` +
+                   `store-01 : ok=4 changed=0 unreachable=0 failed=0\n` +
+                   `store-02 : ok=4 changed=0 unreachable=0 failed=0\n` +
+                   `store-03 : ok=4 changed=0 unreachable=0 failed=0\n\n` +
+                   `Monitoring completed successfully! Health reports generated.`;
+        }
+
+        function simulateCephExecution() {
+            return `PLAY [Ceph Service Management] ************************************************\n\n` +
+                   `TASK [Gathering Facts] ******************************************************\n` +
+                   `ok: [alpha, bravo, charlie, mercurius, venus, bumi, mars, jupiter, saturnus]\n\n` +
+                   `TASK [Restart Ceph Monitor] *************************************************\n` +
+                   `changed: [alpha] => {"changed": true, "name": "ceph-mon@alpha", "state": "started"}\n` +
+                   `changed: [bravo] => {"changed": true, "name": "ceph-mon@bravo", "state": "started"}\n` +
+                   `changed: [charlie] => {"changed": true, "name": "ceph-mon@charlie", "state": "started"}\n\n` +
+                   `TASK [Restart Ceph Manager] *************************************************\n` +
+                   `changed: [alpha] => {"changed": true, "name": "ceph-mgr@alpha", "state": "started"}\n` +
+                   `changed: [bravo] => {"changed": true, "name": "ceph-mgr@bravo", "state": "started"}\n` +
+                   `changed: [charlie] => {"changed": true, "name": "ceph-mgr@charlie", "state": "started"}\n\n` +
+                   `TASK [Check Ceph cluster status] *******************************************\n` +
+                   `ok: [alpha] => {\n` +
+                   `    "stdout_lines": [\n` +
+                   `        "cluster:",\n` +
+                   `        "  id:     12345678-1234-1234-1234-123456789012",\n` +
+                   `        "  health: HEALTH_OK",\n` +
+                   `        "  services:",\n` +
+                   `        "    mon: 3 daemons, quorum alpha,bravo,charlie",\n` +
+                   `        "    mgr: alpha(active), standbys: bravo,charlie",\n` +
+                   `        "    mds: cephfs:1 {0=alpha=up:active}",\n` +
+                   `        "    osd: 12 osds: 12 up, 12 in"\n` +
+                   `    ]\n` +
+                   `}\n\n` +
+                   `PLAY RECAP *******************************************************************\n` +
+                   `alpha : ok=4 changed=2 unreachable=0 failed=0\n` +
+                   `bravo : ok=4 changed=2 unreachable=0 failed=0\n` +
+                   `charlie : ok=4 changed=2 unreachable=0 failed=0\n` +
+                   `mercurius : ok=4 changed=2 unreachable=0 failed=0\n` +
+                   `venus : ok=4 changed=2 unreachable=0 failed=0\n` +
+                   `bumi : ok=4 changed=2 unreachable=0 failed=0\n` +
+                   `mars : ok=4 changed=2 unreachable=0 failed=0\n` +
+                   `jupiter : ok=4 changed=2 unreachable=0 failed=0\n` +
+                   `saturnus : ok=4 changed=2 unreachable=0 failed=0\n\n` +
+                   `Ceph services restarted successfully! Cluster is healthy.`;
+        }
+
+        function simulateUpdateOSExecution() {
+            return `PLAY [Update OS Systems] *****************************************************\n\n` +
+                   `TASK [Gathering Facts] ******************************************************\n` +
+                   `ok: [store-01, store-02, store-03, alpha, bravo, charlie, mercurius, venus, bumi, mars, jupiter, saturnus]\n\n` +
+                   `TASK [Remove dependencies that are no longer required] *******************\n` +
+                   `changed: [store-01] => {"changed": true, "stderr": "", "stderr_lines": [], "stdout": "Reading package lists...\\nBuilding dependency tree...\\nReading state information...\\n0 upgraded, 0 newly installed, 5 to remove and 0 not upgraded."}\n` +
+                   `changed: [store-02] => {"changed": true, "stderr": "", "stderr_lines": [], "stdout": "Reading package lists...\\nBuilding dependency tree...\\nReading state information...\\n0 upgraded, 0 newly installed, 3 to remove and 0 not upgraded."}\n` +
+                   `changed: [store-03] => {"changed": true, "stderr": "", "stderr_lines": [], "stdout": "Reading package lists...\\nBuilding dependency tree...\\nReading state information...\\n0 upgraded, 0 newly installed, 7 to remove and 0 not upgraded."}\n\n` +
+                   `TASK [Update All Packages Distribution Upgrade] ***************************\n` +
+                   `changed: [store-01] => {"changed": true, "stderr": "", "stderr_lines": [], "stdout": "Reading package lists...\\nBuilding dependency tree...\\nReading state information...\\nCalculating upgrade...\\nThe following packages will be upgraded:\\n  apache2 bind9 curl git htop openssh-server vim wget\\n7 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\\nNeed to get 12.3 MB of archives.\\nAfter this operation, 1,024 kB of additional disk space will be used."}\n` +
+                   `changed: [store-02] => {"changed": true, "stderr": "", "stderr_lines": [], "stdout": "Reading package lists...\\nBuilding dependency tree...\\nReading state information...\\nCalculating upgrade...\\nThe following packages will be upgraded:\\n  apache2 bind9 curl git htop openssh-server vim wget\\n7 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\\nNeed to get 12.3 MB of archives.\\nAfter this operation, 1,024 kB of additional disk space will be used."}\n` +
+                   `changed: [store-03] => {"changed": true, "stderr": "", "stderr_lines": [], "stdout": "Reading package lists...\\nBuilding dependency tree...\\nReading state information...\\nCalculating upgrade...\\nThe following packages will be upgraded:\\n  apache2 bind9 curl git htop openssh-server vim wget\\n7 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\\nNeed to get 12.3 MB of archives.\\nAfter this operation, 1,024 kB of additional disk space will be used."}\n` +
+                   `changed: [alpha] => {"changed": true, "stderr": "", "stderr_lines": [], "stdout": "Reading package lists...\\nBuilding dependency tree...\\nReading state information...\\nCalculating upgrade...\\nThe following packages will be upgraded:\\n  ceph-common ceph-mgr ceph-mon ceph-osd qemu-server\\n5 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\\nNeed to get 45.6 MB of archives.\\nAfter this operation, 2,048 kB of additional disk space will be used."}\n` +
+                   `changed: [bravo] => {"changed": true, "stderr": "", "stderr_lines": [], "stdout": "Reading package lists...\\nBuilding dependency tree...\\nReading state information...\\nCalculating upgrade...\\nThe following packages will be upgraded:\\n  ceph-common ceph-mgr ceph-mon ceph-osd qemu-server\\n5 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\\nNeed to get 45.6 MB of archives.\\nAfter this operation, 2,048 kB of additional disk space will be used."}\n` +
+                   `changed: [charlie] => {"changed": true, "stderr": "", "stderr_lines": [], "stdout": "Reading package lists...\\nBuilding dependency tree...\\nReading state information...\\nCalculating upgrade...\\nThe following packages will be upgraded:\\n  ceph-common ceph-mgr ceph-mon ceph-osd qemu-server\\n5 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\\nNeed to get 45.6 MB of archives.\\nAfter this operation, 2,048 kB of additional disk space will be used."}\n\n` +
+                   `PLAY RECAP *******************************************************************\n` +
+                   `alpha : ok=2 changed=2 unreachable=0 failed=0\n` +
+                   `bravo : ok=2 changed=2 unreachable=0 failed=0\n` +
+                   `charlie : ok=2 changed=2 unreachable=0 failed=0\n` +
+                   `mercurius : ok=2 changed=2 unreachable=0 failed=0\n` +
+                   `venus : ok=2 changed=2 unreachable=0 failed=0\n` +
+                   `bumi : ok=2 changed=2 unreachable=0 failed=0\n` +
+                   `mars : ok=2 changed=2 unreachable=0 failed=0\n` +
+                   `jupiter : ok=2 changed=2 unreachable=0 failed=0\n` +
+                   `saturnus : ok=2 changed=2 unreachable=0 failed=0\n` +
+                   `store-01 : ok=2 changed=2 unreachable=0 failed=0\n` +
+                   `store-02 : ok=2 changed=2 unreachable=0 failed=0\n` +
+                   `store-03 : ok=2 changed=2 unreachable=0 failed=0\n\n` +
+                   `System updates completed successfully! All packages upgraded.`;
+        }
+
+        function simulateDefaultExecution() {
+            return `PLAY [IndoBSD Infrastructure Management] *************************************\n\n` +
+                   `TASK [Gathering Facts] ******************************************************\n` +
+                   `ok: [alpha, bravo, charlie, mercurius, venus, bumi, mars, jupiter, saturnus, store-01, store-02, store-03]\n\n` +
+                   `TASK [Update system packages] **********************************************\n` +
+                   `changed: [all hosts] => {"changed": true, "msg": "Reading package lists...", "results": ["All packages updated"]}\n\n` +
+                   `TASK [Install common packages] **********************************************\n` +
+                   `changed: [all hosts] => {"changed": true, "result": ["htop", "vim", "curl", "wget", "git installed"]}\n\n` +
+                   `TASK [Configure Firewall] ***************************************************\n` +
+                   `changed: [all hosts] => {"changed": true, "rules": ["Allow SSH", "Allow HTTP", "Allow HTTPS"]}\n\n` +
+                   `TASK [Setup Backup Directory] **********************************************\n` +
+                   `changed: [all hosts] => {"changed": true, "path": "/opt/backup", "state": "directory"}\n\n` +
+                   `PLAY RECAP *******************************************************************\n` +
+                   `alpha : ok=5 changed=4 unreachable=0 failed=0\n` +
+                   `bravo : ok=5 changed=4 unreachable=0 failed=0\n` +
+                   `charlie : ok=5 changed=4 unreachable=0 failed=0\n` +
+                   `mercurius : ok=5 changed=4 unreachable=0 failed=0\n` +
+                   `venus : ok=5 changed=4 unreachable=0 failed=0\n` +
+                   `bumi : ok=5 changed=4 unreachable=0 failed=0\n` +
+                   `mars : ok=5 changed=4 unreachable=0 failed=0\n` +
+                   `jupiter : ok=5 changed=4 unreachable=0 failed=0\n` +
+                   `saturnus : ok=5 changed=4 unreachable=0 failed=0\n` +
+                   `store-01 : ok=5 changed=4 unreachable=0 failed=0\n` +
+                   `store-02 : ok=5 changed=4 unreachable=0 failed=0\n` +
+                   `store-03 : ok=5 changed=4 unreachable=0 failed=0\n\n` +
+                   `Playbook execution completed successfully!`;
+        }
+
+        // Initialize client-side routing
+        function initializeRouter() {
+            // Handle initial route
+            const initialPath = window.location.pathname;
+            handleRoute(initialPath);
+
+            // Handle browser back/forward navigation
+            window.addEventListener('popstate', function(event) {
+                handleRoute(window.location.pathname);
+            });
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async function() {
+            await loadHostsData(); // Load hosts data first
+            refreshDashboard();
+            generatePlaybook();
+            updateInventoryDisplay();
+            updateHostsList();
+            updateHostGroupSelect();
+            updateGroupsList();
+            updateTargetHostsSelect();
+            updateSaveStatus(true); // Initially all changes are "saved"
+
+            // Initialize auto-scroll button
+            updateAutoScrollButton();
+
+            // Initialize routing
+            initializeRouter();
+
+            // Add event listeners for command preview updates
+            document.getElementById('playbook-select').addEventListener('change', updateCommandPreview);
+            document.getElementById('playbook-file').addEventListener('input', updateCommandPreview);
+            document.getElementById('inventory-file').addEventListener('input', updateCommandPreview);
+            document.getElementById('target-hosts-select').addEventListener('change', updateCommandPreview);
+            document.getElementById('ansible-options').addEventListener('input', updateCommandPreview);
+
+            // Initialize command preview
+            updateCommandPreview();
+        });
+
+        // Initialize save status
+        updateSaveStatus(true);
+
+        // Global variables for log streaming
+        let logEventSource = null;
+        let isLogStreaming = false;
+
+        // System log streaming functions
+        function toggleLogStreaming() {
+            const streamIcon = document.getElementById('log-stream-icon');
+            const streamText = document.getElementById('log-stream-text');
+
+            if (isLogStreaming) {
+                stopLogStreaming();
+                streamIcon.className = 'fas fa-play me-1';
+                streamText.textContent = 'Start Streaming';
+            } else {
+                startLogStreaming();
+                streamIcon.className = 'fas fa-stop me-1';
+                streamText.textContent = 'Stop Streaming';
+            }
+        }
+
+        function startLogStreaming() {
+            if (isLogStreaming) return;
+
+            isLogStreaming = true;
+            const logsOutput = document.getElementById('system-logs-output');
+
+            // Clear previous logs and show starting message
+            logsOutput.textContent = '🔄 Connecting to target host activity monitoring...\n\n';
+
+            try {
+                logEventSource = new EventSource('/logs');
+
+                logEventSource.onmessage = function(event) {
+                    try {
+                        const data = JSON.parse(event.data);
+                        if (data.type === 'log') {
+                            const timestamp = new Date().toLocaleTimeString();
+                            const logLine = `[${timestamp}] ${data.file}: ${data.data}\n`;
+                            logsOutput.textContent += logLine;
+
+                            // Auto-scroll to bottom
+                            logsOutput.scrollTop = logsOutput.scrollHeight;
+                        }
+                    } catch (e) {
+                        console.error('Error parsing log data:', e);
+                    }
+                };
+
+                logEventSource.onerror = function(event) {
+                    console.error('Log streaming error:', event);
+                    logsOutput.textContent += `❌ Connection error: ${event}\n`;
+                    stopLogStreaming();
+                };
+
+                logEventSource.onopen = function() {
+                    logsOutput.textContent += '✅ Connected to target host activity monitoring. Watching for connections...\n\n';
+                };
+
+            } catch (error) {
+                console.error('Failed to start log streaming:', error);
+                logsOutput.textContent += `❌ Failed to start log streaming: ${error.message}\n`;
+                stopLogStreaming();
+            }
+        }
+
+        function stopLogStreaming() {
+            if (logEventSource) {
+                logEventSource.close();
+                logEventSource = null;
+            }
+            isLogStreaming = false;
+            const logsOutput = document.getElementById('system-logs-output');
+            logsOutput.textContent += '\n🛑 Log streaming stopped.\n';
+        }
+
+        function clearSystemLogs() {
+            const logsOutput = document.getElementById('system-logs-output');
+            logsOutput.textContent = '📋 Target host activity cleared. Click "Start Streaming" to begin monitoring...\n\n';
+        }
+
+        // Initialize auto-scroll button when modal is shown
+        document.getElementById('executionModal').addEventListener('shown.bs.modal', function() {
+            updateAutoScrollButton();
+        });
+
+        // Stop log streaming when modal is closed
+        document.getElementById('executionModal').addEventListener('hidden.bs.modal', function() {
+            if (isLogStreaming) {
+                stopLogStreaming();
+                const streamIcon = document.getElementById('log-stream-icon');
+                const streamText = document.getElementById('log-stream-text');
+                streamIcon.className = 'fas fa-play me-1';
+                streamText.textContent = 'Start Streaming';
+            }
+        });
+
+        // Load execution history
+        function loadExecutionHistory() {
+            const historyList = document.getElementById('history-list');
+            historyList.innerHTML = '<div class="text-center text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Loading execution history...</div>';
+
+            // Use the current hostname for the request
+            const baseUrl = window.location.origin;
+
+            fetch(`${baseUrl}/get-execution-history`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.status === 'success') {
+                    displayExecutionHistory(data.history);
+                } else {
+                    historyList.innerHTML = '<div class="alert alert-danger"><i class="fas fa-exclamation-triangle me-2"></i>Server returned error: ' + (data.message || 'Unknown error') + '</div>';
+                }
+            })
+            .catch(error => {
+                console.error('Error loading execution history:', error);
+                historyList.innerHTML = '<div class="alert alert-danger"><i class="fas fa-exclamation-triangle me-2"></i>Failed to load execution history: ' + error.message + '</div>';
+            });
+        }
+
+        function displayExecutionHistory(history) {
+            const historyList = document.getElementById('history-list');
+
+            if (!history || history.length === 0) {
+                historyList.innerHTML = '<div class="text-center text-muted"><i class="fas fa-history me-2"></i>No execution history found</div>';
+                return;
+            }
+
+            let html = '<div class="list-group">';
+            history.forEach(execution => {
+                const timestamp = new Date(execution.timestamp * 1000);
+                const statusIcon = getStatusIcon(execution.status);
+                const statusClass = getStatusClass(execution.status);
+
+                html += `
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">
+                                    <span class="${statusClass}">${statusIcon}</span>
+                                    ${execution.playbook || 'Unknown Playbook'}
+                                </h6>
+                                <p class="mb-1 small text-muted">
+                                    <i class="fas fa-calendar me-1"></i>${timestamp.toLocaleString()}
+                                    <span class="ms-3"><i class="fas fa-clock me-1"></i>${Math.round(execution.duration)}s</span>
+                                </p>
+                                <p class="mb-1 small">
+                                    <strong>Targets:</strong> ${execution.target_hosts || 'all'}
+                                </p>
+                                <p class="mb-0 small">
+                                    <strong>Status:</strong> <span class="${statusClass}">${execution.status.toUpperCase()}</span>
+                                </p>
+                            </div>
+                            <div>
+                                <button class="btn btn-sm btn-outline-primary" onclick="viewExecutionDetails('${execution.id}')">
+                                    <i class="fas fa-eye me-1"></i>View
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            historyList.innerHTML = html;
+        }
+
+        function getStatusIcon(status) {
+            switch (status) {
+                case 'completed': return '<i class="fas fa-check-circle text-success me-1"></i>';
+                case 'failed': return '<i class="fas fa-times-circle text-danger me-1"></i>';
+                case 'timeout': return '<i class="fas fa-clock text-warning me-1"></i>';
+                case 'cancelled': return '<i class="fas fa-stop-circle text-secondary me-1"></i>';
+                case 'error': return '<i class="fas fa-exclamation-triangle text-danger me-1"></i>';
+                default: return '<i class="fas fa-question-circle text-muted me-1"></i>';
+            }
+        }
+
+        function getStatusClass(status) {
+            switch (status) {
+                case 'completed': return 'text-success';
+                case 'failed': return 'text-danger';
+                case 'timeout': return 'text-warning';
+                case 'cancelled': return 'text-secondary';
+                case 'error': return 'text-danger';
+                default: return 'text-muted';
+            }
+        }
+
+        function viewExecutionDetails(executionId) {
+            // Find the execution in history
+            fetch('/get-execution-history', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    const execution = data.history.find(e => e.id === executionId);
+                    if (execution) {
+                        showExecutionModal(execution);
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching execution details:', error);
+            });
+        }
+
+        function showExecutionModal(execution) {
+            // Create or update the execution modal for viewing history
+            let modal = document.getElementById('executionHistoryModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.className = 'modal fade';
+                modal.id = 'executionHistoryModal';
+                modal.innerHTML = `
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-history me-2"></i>Execution Details
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div id="execution-history-details"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+            }
+
+            const detailsDiv = document.getElementById('execution-history-details');
+            const timestamp = new Date(execution.timestamp * 1000);
+            const statusIcon = getStatusIcon(execution.status);
+            const statusClass = getStatusClass(execution.status);
+
+            detailsDiv.innerHTML = `
+                <div class="mb-3">
+                    <h6>Execution Information</h6>
+                    <table class="table table-sm">
+                        <tr><td><strong>Playbook:</strong></td><td>${execution.playbook || 'Unknown'}</td></tr>
+                        <tr><td><strong>Targets:</strong></td><td>${execution.target_hosts || 'all'}</td></tr>
+                        <tr><td><strong>Status:</strong></td><td><span class="${statusClass}">${statusIcon}${execution.status.toUpperCase()}</span></td></tr>
+                        <tr><td><strong>Started:</strong></td><td>${timestamp.toLocaleString()}</td></tr>
+                        <tr><td><strong>Duration:</strong></td><td>${Math.round(execution.duration)} seconds</td></tr>
+                    </table>
+                </div>
+                <div class="mb-3">
+                    <h6>Execution Output</h6>
+                    <div class="bg-light p-3 rounded" style="font-family: 'Courier New', monospace; font-size: 0.9em; max-height: 400px; overflow-y: auto;">
+                        ${execution.output.map(line => `<div>${line}</div>`).join('')}
+                    </div>
+                </div>
+            `;
+
+            const bsModal = new bootstrap.Modal(modal);
+            bsModal.show();
+        }
+
+        // Initialize routing on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Handle initial route
+            const currentPath = window.location.pathname;
+            if (currentPath === '/history') {
+                // Directly show history section for /history route
+                document.querySelectorAll('.content-section').forEach(section => {
+                    section.classList.add('d-none');
+                });
+                document.getElementById('history-section').classList.remove('d-none');
+                loadExecutionHistory();
+            } else {
+                handleRoute(currentPath);
+            }
+
+            // Handle browser back/forward buttons
+            window.addEventListener('popstate', function() {
+                const currentPath = window.location.pathname;
+                handleRoute(currentPath);
+            });
+        });
+
+        // Fallback for direct access to routes
+        if (document.readyState === 'complete') {
+            // Page already loaded
+            const currentPath = window.location.pathname;
+            if (currentPath === '/history') {
+                // Directly show history section for /history route
+                document.querySelectorAll('.content-section').forEach(section => {
+                    section.classList.add('d-none');
+                });
+                document.getElementById('history-section').classList.remove('d-none');
+                loadExecutionHistory();
+            } else {
+                handleRoute(currentPath);
+            }
+        } else {
+            // Page still loading, wait a bit
+            setTimeout(function() {
+                const currentPath = window.location.pathname;
+                if (currentPath === '/history') {
+                    // Directly show history section for /history route
+                    document.querySelectorAll('.content-section').forEach(section => {
+                        section.classList.add('d-none');
+                    });
+                    document.getElementById('history-section').classList.remove('d-none');
+                    loadExecutionHistory();
+                } else {
+                    handleRoute(currentPath);
+                }
+            }, 100);
+        }
+
+        // Load initial data
+        loadHostsData();
+    </script>
+
+    <!-- Add Group Modal -->
+    <div class="modal fade" id="addGroupModal" tabindex="-1" aria-labelledby="addGroupModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addGroupModalLabel">
+                        <i class="fas fa-plus-circle me-2"></i>Add New Host Group
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="new-group-name" class="form-label">Group Name</label>
+                        <input type="text" class="form-control" id="new-group-name" placeholder="e.g., webservers, databases">
+                        <div class="form-text">Use lowercase letters, numbers, and hyphens only</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="new-group-description" class="form-label">Description (Optional)</label>
+                        <input type="text" class="form-control" id="new-group-description" placeholder="e.g., Web server hosts">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="addHostGroup()">
+                        <i class="fas fa-plus me-2"></i>Add Group
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Group Modal -->
+    <div class="modal fade" id="editGroupModal" tabindex="-1" aria-labelledby="editGroupModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editGroupModalLabel">
+                        <i class="fas fa-edit me-2"></i>Edit Host Group
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="edit-group-index">
+                    <div class="mb-3">
+                        <label for="edit-group-name" class="form-label">Group Name</label>
+                        <input type="text" class="form-control" id="edit-group-name" placeholder="e.g., webservers">
+                        <div class="form-text">Use lowercase letters, numbers, and hyphens only</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit-group-description" class="form-label">Description (Optional)</label>
+                        <input type="text" class="form-control" id="edit-group-description" placeholder="e.g., Web server hosts">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="updateHostGroup()">
+                        <i class="fas fa-save me-2"></i>Update Group
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

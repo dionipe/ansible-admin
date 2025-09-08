@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Usage Guide - Ansible Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            transition: all 0.3s;
+        }
+        .sidebar .nav-link:hover {
+            color: white;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        .sidebar .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .btn-ansible {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+        }
+        .btn-ansible:hover {
+            background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+            color: white;
+        }
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+
+        /* Glassmorphism Effects */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Sticky Footer */
+        .sticky-footer {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: 1030;
+        }
+
+        body {
+            padding-bottom: 80px; /* Space for sticky footer */
+        }
+
+        /* Usage Guide Styles */
+        .step-card {
+            transition: transform 0.3s ease;
+        }
+        .step-card:hover {
+            transform: translateY(-5px);
+        }
+        .feature-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+        }
+        .code-block {
+            background: rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 5px;
+            padding: 1rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+        .highlight-box {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+            border-left: 4px solid #667eea;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-3 col-lg-2 px-0">
+                <div class="sidebar p-3">
+                    <h4 class="text-white mb-4">
+                        <i class="fas fa-cogs me-2"></i>Ansible Admin
+                    </h4>
+                    <nav class="nav flex-column">
+                        <a class="nav-link" href="/dashboard">
+                            <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                        </a>
+                        <a class="nav-link" href="/playbooks">
+                            <i class="fas fa-book me-2"></i>Playbooks
+                        </a>
+                        <a class="nav-link" href="/inventory">
+                            <i class="fas fa-server me-2"></i>Inventory
+                        </a>
+                        <a class="nav-link" href="/run-playbook">
+                            <i class="fas fa-play-circle me-2"></i>Execute
+                        </a>
+                        <a class="nav-link" href="/updateOS">
+                            <i class="fas fa-arrow-up me-2"></i>Update OS
+                        </a>
+                        <a class="nav-link" href="/history">
+                            <i class="fas fa-history me-2"></i>History
+                        </a>
+                        <a class="nav-link active" href="/usage">
+                            <i class="fas fa-question-circle me-2"></i>Usage Guide
+                        </a>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-9 col-lg-10 px-4 py-4 main-content">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h2 class="mb-1"><i class="fas fa-question-circle me-2"></i>Usage Guide</h2>
+                        <small class="text-muted">Complete guide to using Ansible Admin</small>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-outline-primary btn-sm" onclick="printGuide()">
+                            <i class="fas fa-print me-1"></i>Print Guide
+                        </button>
+                        <button class="btn btn-ansible btn-sm" onclick="scrollToTop()">
+                            <i class="fas fa-arrow-up me-1"></i>Top
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Start -->
+                <div class="glass-card p-4 mb-4">
+                    <h4 class="mb-3"><i class="fas fa-rocket me-2"></i>Quick Start</h4>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="text-center">
+                                <div class="feature-icon bg-primary text-white">
+                                    <i class="fas fa-server fa-2x"></i>
+                                </div>
+                                <h6>1. Setup Inventory</h6>
+                                <p class="small text-muted">Add your servers and configure SSH access</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="text-center">
+                                <div class="feature-icon bg-success text-white">
+                                    <i class="fas fa-book fa-2x"></i>
+                                </div>
+                                <h6>2. Create Playbooks</h6>
+                                <p class="small text-muted">Write or upload your Ansible playbooks</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="text-center">
+                                <div class="feature-icon bg-warning text-white">
+                                    <i class="fas fa-play fa-2x"></i>
+                                </div>
+                                <h6>3. Execute & Monitor</h6>
+                                <p class="small text-muted">Run playbooks and monitor execution in real-time</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detailed Guide -->
+                <div class="row">
+                    <div class="col-lg-8">
+                        <!-- Getting Started -->
+                        <div class="card step-card mb-4">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="mb-0"><i class="fas fa-play me-2"></i>Getting Started</h5>
+                            </div>
+                            <div class="card-body">
+                                <h6>System Requirements</h6>
+                                <ul class="mb-3">
+                                    <li><strong>Ansible:</strong> Version 2.9+ installed on the server</li>
+                                    <li><strong>Python:</strong> Version 3.6+ with required packages</li>
+                                    <li><strong>SSH Access:</strong> Password or key-based authentication to target servers</li>
+                                    <li><strong>Web Browser:</strong> Modern browser with JavaScript enabled</li>
+                                </ul>
+
+                                <h6>Initial Setup</h6>
+                                <div class="highlight-box">
+                                    <strong>1. Configure Inventory:</strong> Add your target servers with IP addresses, hostnames, and SSH credentials.
+                                    <br><strong>2. Test Connection:</strong> Verify SSH connectivity to all configured hosts.
+                                    <br><strong>3. Create Playbooks:</strong> Write or upload Ansible playbooks for your automation tasks.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dashboard Usage -->
+                        <div class="card step-card mb-4">
+                            <div class="card-header bg-info text-white">
+                                <h5 class="mb-0"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</h5>
+                            </div>
+                            <div class="card-body">
+                                <p>The dashboard provides an overview of your Ansible infrastructure:</p>
+                                <ul>
+                                    <li><strong>System Metrics:</strong> CPU, memory, and disk usage across all hosts</li>
+                                    <li><strong>Recent Activity:</strong> Latest playbook executions and their status</li>
+                                    <li><strong>Quick Actions:</strong> Direct links to common tasks</li>
+                                    <li><strong>Health Status:</strong> Real-time status of all managed servers</li>
+                                </ul>
+                                <div class="code-block">
+Use the dashboard to monitor your infrastructure health and quickly access recent activities.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Playbook Management -->
+                        <div class="card step-card mb-4">
+                            <div class="card-header bg-success text-white">
+                                <h5 class="mb-0"><i class="fas fa-book me-2"></i>Playbook Management</h5>
+                            </div>
+                            <div class="card-body">
+                                <h6>Creating Playbooks</h6>
+                                <ol>
+                                    <li>Navigate to the <strong>Playbooks</strong> section</li>
+                                    <li>Click <strong>"Create New Playbook"</strong></li>
+                                    <li>Choose between writing YAML or using templates</li>
+                                    <li>Save and validate your playbook</li>
+                                </ol>
+
+                                <h6>Using Templates</h6>
+                                <p>Pre-built templates are available for common tasks:</p>
+                                <ul>
+                                    <li><strong>Basic Template:</strong> Package updates and system maintenance</li>
+                                    <li><strong>Web Server:</strong> Apache/Nginx installation and configuration</li>
+                                    <li><strong>Monitoring:</strong> System monitoring tools setup</li>
+                                    <li><strong>Security:</strong> Firewall and security hardening</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Inventory Management -->
+                        <div class="card step-card mb-4">
+                            <div class="card-header bg-warning text-white">
+                                <h5 class="mb-0"><i class="fas fa-server me-2"></i>Inventory Management</h5>
+                            </div>
+                            <div class="card-body">
+                                <h6>Adding Hosts</h6>
+                                <div class="code-block">
+1. Go to Inventory → Add Host<br>
+2. Enter hostname and IP address<br>
+3. Configure SSH credentials<br>
+4. Set connection parameters<br>
+5. Test connection before saving
+                                </div>
+
+                                <h6>Host Groups</h6>
+                                <p>Organize your servers into logical groups:</p>
+                                <ul>
+                                    <li><strong>webservers:</strong> Web application servers</li>
+                                    <li><strong>databases:</strong> Database servers</li>
+                                    <li><strong>loadbalancers:</strong> Load balancing servers</li>
+                                    <li><strong>monitoring:</strong> Monitoring and logging servers</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Execution -->
+                        <div class="card step-card mb-4">
+                            <div class="card-header bg-danger text-white">
+                                <h5 class="mb-0"><i class="fas fa-play-circle me-2"></i>Executing Playbooks</h5>
+                            </div>
+                            <div class="card-body">
+                                <h6>Running Playbooks</h6>
+                                <ol>
+                                    <li>Select a playbook from the dropdown</li>
+                                    <li>Choose target hosts or groups</li>
+                                    <li>Configure execution parameters</li>
+                                    <li>Click <strong>"Execute Playbook"</strong></li>
+                                    <li>Monitor execution in real-time</li>
+                                </ol>
+
+                                <h6>Execution Options</h6>
+                                <ul>
+                                    <li><strong>Dry Run:</strong> Test playbook without making changes</li>
+                                    <li><strong>Verbose Mode:</strong> Detailed execution output</li>
+                                    <li><strong>Limiting Hosts:</strong> Run on specific hosts only</li>
+                                    <li><strong>Tags:</strong> Execute specific parts of playbooks</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sidebar with Tips -->
+                    <div class="col-lg-4">
+                        <div class="card mb-4">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Pro Tips</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <h6>🔐 Security Best Practices</h6>
+                                    <ul class="small">
+                                        <li>Use SSH key authentication</li>
+                                        <li>Limit sudo access</li>
+                                        <li>Regular key rotation</li>
+                                        <li>Monitor access logs</li>
+                                    </ul>
+                                </div>
+
+                                <div class="mb-3">
+                                    <h6>⚡ Performance Optimization</h6>
+                                    <ul class="small">
+                                        <li>Use host groups for targeting</li>
+                                        <li>Implement parallel execution</li>
+                                        <li>Cache facts when possible</li>
+                                        <li>Use async tasks for long operations</li>
+                                    </ul>
+                                </div>
+
+                                <div class="mb-3">
+                                    <h6>🔄 Backup Strategy</h6>
+                                    <ul class="small">
+                                        <li>Version control your playbooks</li>
+                                        <li>Backup inventory files</li>
+                                        <li>Document custom variables</li>
+                                        <li>Test in staging first</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0"><i class="fas fa-question me-2"></i>Need Help?</h6>
+                            </div>
+                            <div class="card-body">
+                                <p class="small mb-2">Having trouble? Check these resources:</p>
+                                <div class="d-grid gap-2">
+                                    <a href="#troubleshooting" class="btn btn-outline-primary btn-sm">
+                                        <i class="fas fa-tools me-1"></i>Troubleshooting
+                                    </a>
+                                    <a href="#faq" class="btn btn-outline-info btn-sm">
+                                        <i class="fas fa-question-circle me-1"></i>FAQ
+                                    </a>
+                                    <button class="btn btn-outline-success btn-sm" onclick="contactSupport()">
+                                        <i class="fas fa-envelope me-1"></i>Contact Support
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Troubleshooting Section -->
+                <div id="troubleshooting" class="card step-card mb-4">
+                    <div class="card-header bg-secondary text-white">
+                        <h5 class="mb-0"><i class="fas fa-tools me-2"></i>Troubleshooting</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6>Common Issues</h6>
+                                <div class="mb-3">
+                                    <strong>SSH Connection Failed:</strong>
+                                    <ul class="small">
+                                        <li>Verify SSH credentials</li>
+                                        <li>Check firewall settings</li>
+                                        <li>Ensure SSH service is running</li>
+                                        <li>Test manual SSH connection</li>
+                                    </ul>
+                                </div>
+
+                                <div class="mb-3">
+                                    <strong>Playbook Execution Errors:</strong>
+                                    <ul class="small">
+                                        <li>Validate YAML syntax</li>
+                                        <li>Check variable definitions</li>
+                                        <li>Verify module availability</li>
+                                        <li>Review error logs</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Debug Commands</h6>
+                                <div class="code-block small">
+ansible -i inventory.ini all -m ping<br>
+ansible-playbook --syntax-check playbook.yml<br>
+ansible-playbook -vvv playbook.yml<br>
+ansible all -m setup | grep ansible_distribution
+                                </div>
+
+                                <h6>Log Locations</h6>
+                                <ul class="small">
+                                    <li><strong>Ansible logs:</strong> /var/log/ansible.log</li>
+                                    <li><strong>Application logs:</strong> /home/dionipe/ansible-admin/logs/</li>
+                                    <li><strong>System logs:</strong> /var/log/syslog</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FAQ Section -->
+                <div id="faq" class="card step-card mb-4">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0"><i class="fas fa-question-circle me-2"></i>Frequently Asked Questions</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="accordion" id="faqAccordion">
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                                        How do I add multiple hosts at once?
+                                    </button>
+                                </h2>
+                                <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                                    <div class="accordion-body">
+                                        You can add multiple hosts by creating a CSV file or using Ansible's dynamic inventory scripts. For bulk import, use the "Import Hosts" feature in the Inventory section.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                                        Can I schedule playbook executions?
+                                    </button>
+                                </h2>
+                                <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                    <div class="accordion-body">
+                                        Yes, you can use cron jobs or Ansible Tower/AWX for scheduling. For simple scheduling, create a cron job that calls the Ansible Admin API endpoints.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                                        How do I backup my configurations?
+                                    </button>
+                                </h2>
+                                <div id="accordion-collapse" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                    <div class="accordion-body">
+                                        Regularly backup your inventory files, playbooks, and configuration. Use version control (Git) for playbooks and document all custom variables and settings.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="sticky-footer">
+        <div class="container-fluid py-3">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <small class="text-muted">
+                        <i class="fas fa-cogs me-1"></i>
+                        <strong>Ansible Admin</strong> v2.0.0 |
+                        <i class="fas fa-server me-1"></i>Server Status: <span class="text-success">Online</span> |
+                        <i class="fas fa-clock me-1"></i><span id="current-time"></span>
+                    </small>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <small class="text-muted">
+                        <i class="fas fa-code me-1"></i>Built with Python & Bootstrap |
+                        <i class="fas fa-user me-1"></i>Developed by <strong>Dionipe</strong> |
+                        <i class="fas fa-info-circle me-1"></i><a href="#" class="text-decoration-none" data-bs-toggle="modal" data-bs-target="#aboutModal">About</a> |
+                        <i class="fas fa-heart text-danger me-1"></i>
+                        <a href="#" class="text-decoration-none">IndoBSD Infrastructure</a>
+                    </small>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- About Modal -->
+    <div class="modal fade" id="aboutModal" tabindex="-1" aria-labelledby="aboutModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-card">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="aboutModalLabel">
+                        <i class="fas fa-info-circle me-2"></i>About Ansible Admin
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-cogs fa-3x text-primary mb-3"></i>
+                        <h4>Ansible Admin v2.0.0</h4>
+                        <p class="text-muted">Modern Ansible Management Interface</p>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-code me-2"></i>Technologies</h6>
+                            <ul class="list-unstyled">
+                                <li><i class="fab fa-python me-2"></i>Python Backend</li>
+                                <li><i class="fas fa-globe me-2"></i>Web Interface</li>
+                                <li><i class="fas fa-server me-2"></i>Ansible Integration</li>
+                                <li><i class="fas fa-database me-2"></i>Real-time Updates</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-user me-2"></i>Developer</h6>
+                            <p><strong>Dionipe</strong></p>
+                            <p class="text-muted small">Full-stack Developer & DevOps Engineer</p>
+                            <h6><i class="fas fa-building me-2"></i>Organization</h6>
+                            <p>IndoBSD Infrastructure</p>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="text-center">
+                        <p class="mb-2"><strong>Features:</strong></p>
+                        <div class="row text-start">
+                            <div class="col-md-6">
+                                <ul class="list-unstyled small">
+                                    <li><i class="fas fa-check text-success me-2"></i>Playbook Management</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Inventory Control</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Real-time Execution</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <ul class="list-unstyled small">
+                                    <li><i class="fas fa-check text-success me-2"></i>OS Updates</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Execution History</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Modern UI Design</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary">
+                        <i class="fas fa-external-link-alt me-2"></i>Visit Repository
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Update current time in footer
+        function updateTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString();
+            document.getElementById('current-time').textContent = timeString;
+        }
+
+        // Update time every second
+        setInterval(updateTime, 1000);
+        updateTime(); // Initial call
+
+        // Print guide function
+        function printGuide() {
+            window.print();
+        }
+
+        // Scroll to top function
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Contact support function
+        function contactSupport() {
+            const subject = encodeURIComponent('Ansible Admin Support Request');
+            const body = encodeURIComponent('Please describe your issue or question about Ansible Admin:');
+            window.location.href = `mailto:support@example.com?subject=${subject}&body=${body}`;
+        }
+
+        // Smooth scrolling for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

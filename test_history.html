@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test History</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Footer styling */
+        footer {
+            margin-top: auto;
+        }
+        footer a:hover {
+            color: #667eea !important;
+        }
+    </style>
+</head>
+<body>
+    <h1>Testing History Loading</h1>
+    <div id="test-output">Loading...</div>
+
+    <script>
+        // Simple test to see if XMLHttpRequest works
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', 'http://localhost:8000/get-execution-history', true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState === 4) {
+                document.getElementById('test-output').innerHTML = 'Status: ' + xhr.status + '<br>Response: ' + xhr.responseText.substring(0, 200) + '...';
+            }
+        };
+
+        xhr.send();
+    </script>
+
+    <!-- Footer -->
+    <footer class="sticky-footer">
+        <div class="container-fluid py-3">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <small class="text-muted">
+                        <i class="fas fa-cogs me-1"></i>
+                        <strong>Ansible Admin</strong> v2.0.0 |
+                        <i class="fas fa-server me-1"></i>Server Status: <span class="text-success">Online</span> |
+                        <i class="fas fa-clock me-1"></i><span id="current-time"></span>
+                    </small>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <small class="text-muted">
+                        <i class="fas fa-code me-1"></i>Built with Python & Bootstrap |
+                        <i class="fas fa-user me-1"></i>Developed by <strong>Dionipe</strong> |
+                        <i class="fas fa-info-circle me-1"></i><a href="#" class="text-decoration-none" data-bs-toggle="modal" data-bs-target="#aboutModal">About</a> |
+                        <i class="fas fa-heart text-danger me-1"></i>
+                        <a href="#" class="text-decoration-none">IndoBSD Infrastructure</a>
+                    </small>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- About Modal -->
+    <div class="modal fade" id="aboutModal" tabindex="-1" aria-labelledby="aboutModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-card">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="aboutModalLabel">
+                        <i class="fas fa-info-circle me-2"></i>About Ansible Admin
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-cogs fa-3x text-primary mb-3"></i>
+                        <h4>Ansible Admin v2.0.0</h4>
+                        <p class="text-muted">Modern Ansible Management Interface</p>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-code me-2"></i>Technologies</h6>
+                            <ul class="list-unstyled">
+                                <li><i class="fab fa-python me-2"></i>Python Backend</li>
+                                <li><i class="fas fa-globe me-2"></i>Web Interface</li>
+                                <li><i class="fas fa-server me-2"></i>Ansible Integration</li>
+                                <li><i class="fas fa-database me-2"></i>Real-time Updates</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-user me-2"></i>Developer</h6>
+                            <p><strong>Dionipe</strong></p>
+                            <p class="text-muted small">Full-stack Developer & DevOps Engineer</p>
+                            <h6><i class="fas fa-building me-2"></i>Organization</h6>
+                            <p>IndoBSD Infrastructure</p>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="text-center">
+                        <p class="mb-2"><strong>Features:</strong></p>
+                        <div class="row text-start">
+                            <div class="col-md-6">
+                                <ul class="list-unstyled small">
+                                    <li><i class="fas fa-check text-success me-2"></i>Playbook Management</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Inventory Control</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Real-time Execution</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <ul class="list-unstyled small">
+                                    <li><i class="fas fa-check text-success me-2"></i>OS Updates</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Execution History</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Modern UI Design</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary">
+                        <i class="fas fa-external-link-alt me-2"></i>Visit Repository
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Update current time in footer
+        function updateTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString();
+            document.getElementById('current-time').textContent = timeString;
+        }
+
+        // Update time every second
+        setInterval(updateTime, 1000);
+        updateTime(); // Initial call
+    </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Python: Run server.py",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/server.py",
+            "console": "integratedTerminal",
+            "preLaunchTask": "kill_and_wait"
+        }
+    ],
+    "tasks": [
+        {
+            "label": "kill_and_wait",
+            "type": "shell",
+            "command": "pkill -f 'python3 server.py' || true && sleep 1"
+        }
+    ]
+}

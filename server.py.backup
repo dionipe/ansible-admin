@@ -1,0 +1,851 @@
+#!/usr/bin/env python3
+"""
+Simple HTTP server for Ansible Admin Dashboard
+Run this script to serve the dashboard locally
+"""
+
+import http.server
+import socketserver
+import os
+import json
+import subprocess
+import threading
+import signal
+from urllib.parse import unquote, parse_qs
+import re
+import shutil
+
+# Global variable to track running processes
+running_processes = {}
+
+def extract_template_variables(content):
+
+        except Exception as e:
+            self.send_response(500)
+            self.send_header('Content-type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            try:
+                self.wfile.write(json.dumps({'error': str(e)}).encode('utf-8'))
+            except (BrokenPipeError, ConnectionResetError):
+                # Client disconnected during error response
+                self.log_message("Client disconnected during sync inventory error response")
+                return
+
+    def handle_execute(self):
+import re
+import shutil
+
+# Global variable to track running processes
+running_processes = {}
+
+def load_hosts_data():
+    """Load hosts and host groups from hosts.json file"""
+    try:
+        if os.path.exists('hosts.json'):
+            with open('hosts.json', 'r') as f:
+                return json.load(f)
+        else:
+            # Return default structure if file doesn't exist
+            return {
+                "hosts": [],
+                "hostGroups": []
+            }
+    except Exception as e:
+        print(f"Error loading hosts data: {e}")
+        return {
+            "hosts": [],
+            "hostGroups": []
+        }
+
+    def handle_save_hosts(self):
+        """Handle saving hosts and host groups data"""
+        try:
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            data = json.loads(post_data.decode('utf-8'))
+
+            if save_hosts_data(data):
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                try:
+                    self.wfile.write(json.dumps({'status': 'saved', 'message': 'Hosts data saved successfully'}).encode('utf-8'))
+                except (BrokenPipeError, ConnectionResetError):
+                    # Client disconnected during response
+                    self.log_message("Client disconnected during save hosts response")
+                    return
+            else:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                try:
+                    self.wfile.write(json.dumps({'error': 'Failed to save hosts data'}).encode('utf-8'))
+                except (BrokenPipeError, ConnectionResetError):
+                    # Client disconnected during error response
+                    self.log_message("Client disconnected during save hosts error response")
+                    return
+
+        except Exception as e:
+            self.send_response(500)
+            self.send_header('Content-type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            try:
+                self.wfile.write(json.dumps({'error': str(e)}).encode('utf-8'))
+            except (BrokenPipeError, ConnectionResetError):
+                # Client disconnected during error response
+                self.log_message("Client disconnected during save hosts error response")
+                return
+
+    def handle_test_template(self):
+        """Test template variable processing without executing the playbook"""
+    """Save hosts and host groups to hosts.json file"""
+    try:
+        with open('hosts.json', 'w') as f:
+            json.dump(data, f, indent=2)
+        return True
+    except Exception as e:
+        print(f"Error saving hosts data: {e}")
+        return False
+
+def generate_inventory_from_hosts(hosts_data):
+    """Generate Ansible inventory content from hosts data"""
+    inventory_lines = []
+    groups = {}
+
+    # Group hosts by their group
+    for host in hosts_data.get('hosts', []):
+        group_name = host.get('group', 'ungrouped')
+        if group_name not in groups:
+            groups[group_name] = []
+        hostname = host.get('hostname', '')
+        ip = host.get('ip', '')
+        username = host.get('username', 'root')
+        ssh_key = host.get('sshKey', '~/.ssh/id_ed25519')
+
+        host_line = f"{hostname} ansible_host={ip} ansible_user={username} ansible_ssh_private_key_file={ssh_key}"
+        groups[group_name].append(host_line)
+
+    # Generate inventory content
+    for group_name, hosts_list in groups.items():
+        inventory_lines.append(f"[{group_name}]")
+        for host_line in hosts_list:
+            inventory_lines.append(host_line)
+        inventory_lines.append("")  # Empty line between groups
+
+    # Add global variables
+    inventory_lines.append("[all:vars]")
+    inventory_lines.append("ansible_python_interpreter=/usr/bin/python3")
+    inventory_lines.append("ansible_ssh_private_key_file=~/.ssh/id_ed25519")
+    inventory_lines.append("ansible_ssh_common_args='-o ServerAliveInterval=5 -o StrictHostKeyChecking=no'")
+
+    return "\n".join(inventory_lines)
+
+def extract_template_variables(content):
+    """Extract template variables from content (e.g., $host, $group, etc.)"""
+    # Find all variables in format $variable_name
+    variables = set(re.findall(r'\$([a-zA-Z_][a-zA-Z0-9_]*)', content))
+    return list(variables)
+
+def process_template(content, variables):
+    """Replace template variables in content"""
+    processed_content = content
+
+    # Replace each variable
+    for var_name, var_value in variables.items():
+        # Replace $variable with actual value
+        processed_content = processed_content.replace(f"${var_name}", str(var_value))
+
+        # Also replace {{ variable }} format for Ansible
+        processed_content = processed_content.replace(f"{{{{ {var_name} }}}}", str(var_value))
+
+    return processed_content
+
+def get_hosts_from_inventory(inventory_file, target_hosts):
+    """Extract host information from inventory file based on target selection"""
+    hosts_info = []
+
+    try:
+        with open(inventory_file, 'r') as f:
+            content = f.read()
+
+        # Parse inventory file
+        current_group = None
+        for line in content.split('\n'):
+            line = line.strip()
+            if not line or line.startswith('#'):
+                continue
+
+            if line.startswith('[') and line.endswith(']'):
+                current_group = line[1:-1]
+            elif current_group and line:
+                # Parse host line: hostname ansible_host=ip ansible_user=user
+                parts = line.split()
+                if parts:
+                    hostname = parts[0].split()[0]  # Get hostname before any ansible_ variables
+
+                    # Check if this host should be included based on target_hosts
+                    if target_hosts and target_hosts != 'all':
+                        # Remove the -l prefix if present
+                        target = target_hosts.lstrip('-l ').strip()
+
+                        # Check if target matches group or hostname
+                        if target != current_group and not hostname.startswith(target):
+                            continue
+
+                    host_info = {
+                        'hostname': hostname,
+                        'group': current_group,
+                        'ip': 'unknown',
+                        'user': 'root'
+                    }
+
+                    # Extract additional variables
+                    for part in parts[1:]:
+                        if '=' in part:
+                            key, value = part.split('=', 1)
+                            if key == 'ansible_host':
+                                host_info['ip'] = value
+                            elif key == 'ansible_user':
+                                host_info['user'] = value
+
+                    hosts_info.append(host_info)
+
+    except Exception as e:
+        print(f"Error parsing inventory: {e}")
+
+    return hosts_info
+
+class CustomHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if self.path.startswith('/execute/'):
+            self.handle_execute_status()
+        elif self.path == '/get-hosts':
+            self.handle_get_hosts()
+        else:
+            # Handle root path
+            if self.path == '/':
+                self.path = '/index.html'
+
+            # Handle file serving with error handling for broken pipes
+            try:
+                return super().do_GET()
+            except BrokenPipeError:
+                # Client disconnected, ignore this error
+                self.log_message("Client disconnected during file transfer")
+                return
+            except Exception as e:
+                self.log_error("Error serving file %s: %s", self.path, str(e))
+                return
+
+    def do_POST(self):
+        if self.path == '/execute':
+            self.handle_execute()
+        elif self.path == '/cancel':
+            self.handle_cancel()
+        elif self.path == '/save-inventory':
+            self.handle_save_inventory()
+        elif self.path == '/get-template-vars':
+            self.handle_get_template_vars()
+        elif self.path == '/test-template':
+            self.handle_test_template()
+        elif self.path == '/get-hosts':
+            self.handle_get_hosts()
+        elif self.path == '/save-hosts':
+            self.handle_save_hosts()
+        elif self.path == '/sync-inventory':
+            self.handle_sync_inventory()
+        else:
+            self.send_error(404, "Endpoint not found")
+
+    def handle_get_hosts(self):
+        """Handle getting hosts and host groups data"""
+        try:
+            print("DEBUG: handle_get_hosts called")
+            hosts_data = load_hosts_data()
+            print(f"DEBUG: loaded hosts_data: {hosts_data}")
+
+            self.send_response(200)
+            self.send_header('Content-type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            try:
+                response = json.dumps(hosts_data)
+                print(f"DEBUG: sending response: {response[:100]}...")
+                self.wfile.write(response.encode('utf-8'))
+            except (BrokenPipeError, ConnectionResetError):
+                # Client disconnected during response
+                self.log_message("Client disconnected during get hosts response")
+                return
+
+        except Exception as e:
+            print(f"DEBUG: Exception in handle_get_hosts: {e}")
+            import traceback
+            traceback.print_exc()
+            self.send_response(500)
+            self.send_header('Content-type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            try:
+                self.wfile.write(json.dumps({'error': str(e)}).encode('utf-8'))
+            except (BrokenPipeError, ConnectionResetError):
+                # Client disconnected during error response
+                self.log_message("Client disconnected during get hosts error response")
+                return
+
+    def handle_execute(self):
+        """Handle Ansible playbook execution with streaming"""
+        try:
+            # Get the request body
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            data = json.loads(post_data.decode('utf-8'))
+
+            command = data.get('command', '')
+            playbook = data.get('playbook', '')
+            inventory = data.get('inventory', '')
+            target_hosts = data.get('target_hosts', '')
+            options = data.get('options', '')
+            template_vars = data.get('template_vars', {})
+
+            # Check if playbook file exists and contains template variables
+            playbook_path = os.path.join(os.getcwd(), playbook)
+            processed_playbook = playbook  # Default to original playbook
+
+            if os.path.exists(playbook_path):
+                with open(playbook_path, 'r') as f:
+                    playbook_content = f.read()
+
+                # Extract template variables
+                template_variables = extract_template_variables(playbook_content)
+
+                if template_variables:
+                    print(f"📝 Found template variables in {playbook}: {template_variables}")
+
+                    # Get host information for template processing
+                    hosts_info = get_hosts_from_inventory(inventory, target_hosts)
+
+                    # Auto-populate template variables if not provided
+                    if not template_vars:
+                        template_vars = {}
+
+                        # Auto-populate common variables
+                        if 'host' in template_variables and hosts_info:
+                            # Use first host as default
+                            template_vars['host'] = hosts_info[0]['hostname']
+
+                        if 'hosts' in template_variables and hosts_info:
+                            # Create comma-separated list of hostnames
+                            template_vars['hosts'] = ','.join([h['hostname'] for h in hosts_info])
+
+                        if 'group' in template_variables:
+                            # Determine if target_hosts is a hostname or group name
+                            if hosts_info:
+                                # If we have specific hosts, use the first host's group
+                                template_vars['group'] = hosts_info[0]['group']
+                            elif target_hosts and target_hosts != 'all':
+                                # If target_hosts looks like a hostname, try to find its group
+                                target_clean = target_hosts.lstrip('-l ').strip()
+                                if '.' in target_clean or not target_clean.startswith('all'):
+                                    # Looks like a hostname, find its group from inventory
+                                    found_group = None
+                                    try:
+                                        with open(inventory, 'r') as f:
+                                            content = f.read()
+                                        for line in content.split('\n'):
+                                            line = line.strip()
+                                            if line.startswith('[') and line.endswith(']'):
+                                                current_group = line[1:-1]
+                                            elif line and not line.startswith('#'):
+                                                hostname = line.split()[0]
+                                                if hostname == target_clean:
+                                                    found_group = current_group
+                                                    break
+                                        template_vars['group'] = found_group or target_clean
+                                    except Exception as e:
+                                        print(f"Warning: Could not read inventory file: {e}")
+                                        template_vars['group'] = target_clean
+                                else:
+                                    # Use target as group name
+                                    template_vars['group'] = target_clean
+                            else:
+                                template_vars['group'] = 'all'
+
+                        if 'target' in template_variables:
+                            template_vars['target'] = target_hosts if target_hosts else 'all'
+
+                    # Process template
+                    processed_content = process_template(playbook_content, template_vars)
+
+                    # Create temporary processed playbook
+                    processed_playbook = f"processed_{playbook}"
+                    processed_path = os.path.join(os.getcwd(), processed_playbook)
+
+                    with open(processed_path, 'w') as f:
+                        f.write(processed_content)
+
+                    print(f"✅ Template processed: {playbook} -> {processed_playbook}")
+                else:
+                    print(f"ℹ️ No template variables found in {playbook}")
+            else:
+                print(f"⚠️ Playbook file not found: {playbook_path}")
+                # If playbook doesn't exist, we'll still try to execute it (let Ansible handle the error)
+
+            # Build the full command with verbose output
+            print(f"🔧 Building command: playbook={processed_playbook}, inventory={inventory}, target_hosts={target_hosts}")
+            full_command = f"ansible-playbook -i {inventory}"
+            if target_hosts:
+                full_command += f" -l {target_hosts}"
+            full_command += f" {processed_playbook}"
+            if options:
+                full_command += f" {options}"
+            else:
+                # Add verbose by default for better output
+                full_command += " -v"
+
+            print(f"🚀 Final command: {full_command}")
+            print(f"📝 Template vars: {template_vars}")
+
+            # Generate execution ID
+            execution_id = str(hash(full_command + str(os.getpid())))
+
+            # Send response with execution ID
+            self.send_response(200)
+            self.send_header('Content-type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+
+            response_data = {
+                'execution_id': execution_id,
+                'command': full_command,
+                'status': 'starting',
+                'template_processed': processed_playbook != playbook,
+                'template_vars': template_vars
+            }
+            try:
+                self.wfile.write(json.dumps(response_data).encode('utf-8'))
+            except (BrokenPipeError, ConnectionResetError):
+                # Client disconnected during response
+                self.log_message("Client disconnected during execution response")
+                return
+
+            # Start execution in background thread
+            thread = threading.Thread(
+                target=self.run_ansible_command,
+                args=(full_command, execution_id, processed_playbook, playbook)
+            )
+            thread.daemon = True
+            thread.start()
+
+        except Exception as e:
+            self.send_response(500)
+            self.send_header('Content-type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            try:
+                self.wfile.write(json.dumps({'error': str(e)}).encode('utf-8'))
+            except (BrokenPipeError, ConnectionResetError):
+                # Client disconnected during error response
+                self.log_message("Client disconnected during execution error response")
+                return
+
+    def run_ansible_command(self, command, execution_id, processed_playbook=None, original_playbook=None):
+        """Run Ansible command and store output"""
+        try:
+            # Initialize execution status
+            running_processes[execution_id] = {
+                'status': 'running',
+                'output': [],
+                'process': None
+            }
+
+            # Run the command
+            process = subprocess.Popen(
+                command,
+                shell=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                bufsize=1,
+                universal_newlines=True,
+                preexec_fn=os.setsid  # Create new process group for cancellation
+            )
+
+            running_processes[execution_id]['process'] = process
+
+            # Stream output in real-time
+            for line in iter(process.stdout.readline, ''):
+                if line:
+                    running_processes[execution_id]['output'].append(line.rstrip())
+
+            process.stdout.close()
+            return_code = process.wait()
+
+            # Update final status
+            if return_code == 0:
+                running_processes[execution_id]['status'] = 'completed'
+                running_processes[execution_id]['output'].append("\n✅ Playbook execution completed successfully!")
+            else:
+                running_processes[execution_id]['status'] = 'failed'
+                running_processes[execution_id]['output'].append(f"\n❌ Playbook execution failed with return code: {return_code}")
+
+            # Clean up processed playbook if it was created
+            if processed_playbook and processed_playbook != original_playbook:
+                try:
+                    processed_path = os.path.join(os.getcwd(), processed_playbook)
+                    if os.path.exists(processed_path):
+                        os.remove(processed_path)
+                        print(f"🗑️ Cleaned up processed playbook: {processed_playbook}")
+                except Exception as e:
+                    print(f"Warning: Could not clean up {processed_playbook}: {e}")
+
+        except Exception as e:
+            running_processes[execution_id]['status'] = 'error'
+            running_processes[execution_id]['output'].append(f"\n❌ Error: {str(e)}")
+
+    def handle_execute_status(self):
+        """Handle execution status requests"""
+        try:
+            execution_id = self.path.split('/execute/')[1]
+
+            self.send_response(200)
+            self.send_header('Content-type', 'text/event-stream')
+            self.send_header('Cache-Control', 'no-cache')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+
+            if execution_id in running_processes:
+                execution_data = running_processes[execution_id]
+
+                # Send current output
+                for line in execution_data['output']:
+                    try:
+                        self.wfile.write(f"data: {json.dumps({'type': 'output', 'data': line})}\n\n".encode('utf-8'))
+                        self.wfile.flush()
+                    except (BrokenPipeError, ConnectionResetError):
+                        # Client disconnected during streaming
+                        self.log_message("Client disconnected during execution streaming")
+                        return
+
+                # Send status
+                try:
+                    self.wfile.write(f"data: {json.dumps({'type': 'status', 'data': execution_data['status']})}\n\n".encode('utf-8'))
+                    self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError):
+                    # Client disconnected during streaming
+                    self.log_message("Client disconnected during status streaming")
+                    return
+
+                # If completed or failed, clean up
+                if execution_data['status'] in ['completed', 'failed', 'error']:
+                    # Keep the process info for a bit longer so client can get final status
+                    pass
+
+        except Exception as e:
+            self.send_response(500)
+            self.send_header('Content-type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            try:
+                self.wfile.write(json.dumps({'error': str(e)}).encode('utf-8'))
+            except (BrokenPipeError, ConnectionResetError):
+                # Client disconnected during error response
+                self.log_message("Client disconnected during error response")
+                return
+
+    def handle_cancel(self):
+        """Handle execution cancellation"""
+        try:
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            data = json.loads(post_data.decode('utf-8'))
+
+            execution_id = data.get('execution_id', '')
+
+            if execution_id in running_processes:
+                process_info = running_processes[execution_id]
+                if process_info['process'] and process_info['status'] == 'running':
+                    # Kill the process group
+                    try:
+                        os.killpg(os.getpgid(process_info['process'].pid), signal.SIGTERM)
+                        process_info['status'] = 'cancelled'
+                        process_info['output'].append("\n🛑 Execution cancelled by user")
+                    except:
+                        process_info['status'] = 'cancelled'
+                        process_info['output'].append("\n🛑 Execution cancelled (process may still be running)")
+
+            self.send_response(200)
+            self.send_header('Content-type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            try:
+                self.wfile.write(json.dumps({'status': 'cancelled'}).encode('utf-8'))
+            except (BrokenPipeError, ConnectionResetError):
+                # Client disconnected during response
+                self.log_message("Client disconnected during cancel response")
+                return
+
+        except Exception as e:
+            self.send_response(500)
+            self.send_header('Content-type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            try:
+                self.wfile.write(json.dumps({'error': str(e)}).encode('utf-8'))
+            except (BrokenPipeError, ConnectionResetError):
+                # Client disconnected during error response
+                self.log_message("Client disconnected during cancel error response")
+                return
+
+    def handle_get_template_vars(self):
+        """Get template variables from a playbook file"""
+        try:
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            data = json.loads(post_data.decode('utf-8'))
+
+            playbook = data.get('playbook', '')
+            inventory = data.get('inventory', '')
+            target_hosts = data.get('target_hosts', '')
+
+            playbook_path = os.path.join(os.getcwd(), playbook)
+
+            variables = []
+            if os.path.exists(playbook_path):
+                with open(playbook_path, 'r') as f:
+                    content = f.read()
+
+                # Extract template variables
+                template_variables = extract_template_variables(content)
+
+                # Get host information for suggestions
+                hosts_info = get_hosts_from_inventory(inventory, target_hosts)
+
+                # Create variable suggestions
+                for var in template_variables:
+                    suggestion = ""
+                    if var == 'host' and hosts_info:
+                        suggestion = hosts_info[0]['hostname']
+                    elif var == 'hosts' and hosts_info:
+                        suggestion = ','.join([h['hostname'] for h in hosts_info])
+                    elif var == 'group' and hosts_info:
+                        suggestion = hosts_info[0]['group'] if hosts_info else 'all'
+                    elif var == 'target':
+                        suggestion = target_hosts if target_hosts else 'all'
+
+                    variables.append({
+                        'name': var,
+                        'suggestion': suggestion,
+                        'description': f"Template variable ${var}"
+                    })
+
+            self.send_response(200)
+            self.send_header('Content-type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+
+            response_data = {
+                'variables': variables,
+                'playbook': playbook
+            }
+            try:
+                self.wfile.write(json.dumps(response_data).encode('utf-8'))
+            except (BrokenPipeError, ConnectionResetError):
+                # Client disconnected during response
+                self.log_message("Client disconnected during template vars response")
+                return
+
+        except Exception as e:
+            self.send_response(500)
+            self.send_header('Content-type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            try:
+                self.wfile.write(json.dumps({'error': str(e)}).encode('utf-8'))
+            except (BrokenPipeError, ConnectionResetError):
+                # Client disconnected during error response
+                self.log_message("Client disconnected during template vars error response")
+                return
+
+    def handle_save_inventory(self):
+        """Handle saving inventory to file"""
+        try:
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            data = json.loads(post_data.decode('utf-8'))
+
+            inventory_content = data.get('content', '')
+
+            # Save to inventory.ini file
+            with open('inventory.ini', 'w') as f:
+                f.write(inventory_content)
+
+            self.send_response(200)
+            self.send_header('Content-type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            try:
+                self.wfile.write(json.dumps({'status': 'saved', 'message': 'Inventory saved successfully'}).encode('utf-8'))
+            except (BrokenPipeError, ConnectionResetError):
+                # Client disconnected during response
+                self.log_message("Client disconnected during save inventory response")
+                return
+
+        except Exception as e:
+            self.send_response(500)
+            self.send_header('Content-type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            try:
+                self.wfile.write(json.dumps({'error': str(e)}).encode('utf-8'))
+            except (BrokenPipeError, ConnectionResetError):
+                # Client disconnected during error response
+                self.log_message("Client disconnected during save inventory error response")
+                return
+
+    def handle_test_template(self):
+        """Test template variable processing without executing the playbook"""
+        try:
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            data = json.loads(post_data.decode('utf-8'))
+
+            playbook = data.get('playbook', '')
+            inventory = data.get('inventory', '')
+            target_hosts = data.get('target_hosts', '')
+            template_vars = data.get('template_vars', {})
+
+            playbook_path = os.path.join(os.getcwd(), playbook)
+
+            processed_content = ""
+            if os.path.exists(playbook_path):
+                with open(playbook_path, 'r') as f:
+                    content = f.read()
+
+                # Extract template variables
+                template_variables = extract_template_variables(content)
+
+                if template_variables:
+                    print(f"📝 Found template variables in {playbook}: {template_variables}")
+
+                    # Get host information for template processing
+                    hosts_info = get_hosts_from_inventory(inventory, target_hosts)
+
+                    # Auto-populate template variables if not provided
+                    if not template_vars:
+                        template_vars = {}
+
+                        # Auto-populate common variables
+                        if 'host' in template_variables and hosts_info:
+                            # Use first host as default
+                            template_vars['host'] = hosts_info[0]['hostname']
+
+                        if 'hosts' in template_variables and hosts_info:
+                            # Create comma-separated list of hostnames
+                            template_vars['hosts'] = ','.join([h['hostname'] for h in hosts_info])
+
+                        if 'group' in template_variables:
+                            # Determine if target_hosts is a hostname or group name
+                            if hosts_info:
+                                # If we have specific hosts, use the first host's group
+                                template_vars['group'] = hosts_info[0]['group']
+                            elif target_hosts and target_hosts != 'all':
+                                # If target_hosts looks like a hostname, try to find its group
+                                target_clean = target_hosts.lstrip('-l ').strip()
+                                if '.' in target_clean or not target_clean.startswith('all'):
+                                    # Looks like a hostname, find its group from inventory
+                                    found_group = None
+                                    try:
+                                        with open(inventory, 'r') as f:
+                                            inv_content = f.read()
+                                        for line in inv_content.split('\n'):
+                                            line = line.strip()
+                                            if line.startswith('[') and line.endswith(']'):
+                                                current_group = line[1:-1]
+                                            elif line and not line.startswith('#'):
+                                                hostname = line.split()[0]
+                                                if hostname == target_clean:
+                                                    found_group = current_group
+                                                    break
+                                        template_vars['group'] = found_group or target_clean
+                                    except Exception as e:
+                                        print(f"Warning: Could not read inventory file: {e}")
+                                        template_vars['group'] = target_clean
+                                else:
+                                    # Use target as group name
+                                    template_vars['group'] = target_clean
+                            else:
+                                template_vars['group'] = 'all'
+
+                        if 'target' in template_variables:
+                            template_vars['target'] = target_hosts if target_hosts else 'all'
+
+                    print(f"🔧 Auto-populated template vars: {template_vars}")
+
+                # Process template variables
+                processed_content = process_template(content, template_vars)
+
+            self.send_response(200)
+            self.send_header('Content-type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            try:
+                self.wfile.write(json.dumps({
+                    'status': 'success',
+                    'processed_content': processed_content,
+                    'template_vars_used': list(template_vars.keys())
+                }).encode('utf-8'))
+            except (BrokenPipeError, ConnectionResetError):
+                # Client disconnected during response
+                self.log_message("Client disconnected during template test response")
+                return
+
+        except Exception as e:
+            self.send_response(500)
+            self.send_header('Content-type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            try:
+                self.wfile.write(json.dumps({'status': 'error', 'error': str(e)}).encode('utf-8'))
+            except (BrokenPipeError, ConnectionResetError):
+                # Client disconnected during error response
+                self.log_message("Client disconnected during template test error response")
+                return
+
+    def end_headers(self):
+        # Add CORS headers for API calls (if needed)
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        super().end_headers()
+
+def run_server(port=8001):
+    """Run the HTTP server"""
+    os.chdir('.')
+
+    with socketserver.TCPServer(("0.0.0.0", port), CustomHTTPRequestHandler) as httpd:
+        print(f"🚀 Ansible Admin Dashboard running at http://0.0.0.0:{port}")
+        print("📁 Serving files from:", os.getcwd())
+        print("🛑 Press Ctrl+C to stop the server")
+        print("\n📋 Available files:")
+        files_to_check = [
+            'index.html', 'playbook.yml', 'updateOS.yml', 'ceph-management.yml', 'monitoring.yml',
+            'inventory.ini', 'ansible.cfg', 'health_report.j2', 'security_report.j2'
+        ]
+        for file in files_to_check:
+            if os.path.exists(file):
+                print(f"   ✅ {file}")
+            else:
+                print(f"   ❌ {file} (missing)")
+        print()
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            print("\n👋 Server stopped.")
+            httpd.shutdown()
+
+if __name__ == "__main__":
+    run_server()

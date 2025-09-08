@@ -1,0 +1,14 @@
+---
+- name: Test Unixy Callback - Minimal
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Simple debug message
+      debug:
+        msg: "Testing unixy callback output"
+
+    - name: Another simple task
+      debug:
+        msg: "This should show condensed output"

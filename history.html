@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>History - Ansible Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            transition: all 0.3s;
+        }
+        .sidebar .nav-link:hover {
+            color: white;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        .sidebar .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .btn-ansible {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+        }
+        .btn-ansible:hover {
+            background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+            color: white;
+        }
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        .execution-item {
+            border-left: 4px solid #667eea;
+            background-color: #f8f9fa;
+            margin-bottom: 15px;
+            padding: 20px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .execution-item:hover {
+            background-color: #f1f3f4;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        .execution-item.success {
+            border-left-color: #28a745;
+        }
+        .execution-item.failed {
+            border-left-color: #dc3545;
+        }
+        .modal-content {
+            border-radius: 12px;
+            border: none;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-header {
+            border-bottom: 1px solid #e9ecef;
+            border-radius: 12px 12px 0 0;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        }
+
+        .modal-footer {
+            border-top: 1px solid #e9ecef;
+            border-radius: 0 0 12px 12px;
+        }
+
+        .filter-section {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #dee2e6;
+        }
+
+        .filter-section h5 {
+            color: #495057;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .pagination-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .pagination-info {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+
+        .pagination-buttons {
+            display: flex;
+            gap: 5px;
+        }
+
+        /* Unixy callback output styling */
+        .execution-output .unixy-ok {
+            color: #10b981;
+            font-weight: 500;
+        }
+
+        .execution-output .unixy-info {
+            color: #3b82f6;
+            font-weight: 500;
+        }
+
+        .execution-output .unixy-warning {
+            color: #a855f7;
+            font-weight: 500;
+        }
+
+        .execution-output .unixy-changed {
+            color: #f59e0b;
+            font-weight: 500;
+        }
+
+        .execution-output .unixy-failed {
+            color: #ef4444;
+            font-weight: bold;
+            background-color: rgba(239, 68, 68, 0.1);
+            padding: 1px 3px;
+            border-radius: 2px;
+        }
+
+        .execution-output .unixy-skipped {
+            color: #6b7280;
+            font-style: italic;
+        }
+
+        .execution-output .unixy-unreachable {
+            color: #dc2626;
+            font-weight: bold;
+            background-color: rgba(220, 38, 38, 0.1);
+            padding: 1px 3px;
+            border-radius: 2px;
+        }
+
+        /* Pagination styling */
+        .pagination .page-link {
+            color: #667eea;
+        }
+        .pagination .page-link:hover {
+            color: #5a6fd8;
+            background-color: rgba(102, 126, 234, 0.1);
+        }
+        .pagination .page-item.active .page-link {
+            background-color: #667eea;
+            border-color: #667eea;
+        }
+
+        /* Backup modal styling */
+        .backup-item {
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            background-color: #f8f9fa;
+            transition: all 0.2s ease;
+        }
+        .backup-item:hover {
+            background-color: #e9ecef;
+            border-color: #adb5bd;
+        }
+
+        .backup-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .backup-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* Responsive improvements */
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 280px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.3s;
+            }
+            .sidebar.show {
+                left: 0;
+            }
+            .main-content {
+                margin-left: 0;
+            }
+
+            .backup-info {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .backup-actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+
+            .filter-section {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .filter-section .form-control {
+                width: 100%;
+            }
+
+            .pagination-controls {
+                flex-direction: column;
+                gap: 10px;
+                align-items: center;
+            }
+
+            .pagination-info {
+                order: 1;
+            }
+
+            .pagination-buttons {
+                order: 2;
+            }
+        }
+
+        .modal-content {
+            border-radius: 12px;
+            border: none;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-header {
+            border-bottom: 1px solid #e9ecef;
+            border-radius: 12px 12px 0 0;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        }
+
+        .modal-footer {
+            border-top: 1px solid #e9ecef;
+            border-radius: 0 0 12px 12px;
+        }
+
+        .filter-section {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #dee2e6;
+        }
+
+        .filter-section h5 {
+            color: #495057;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .pagination-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .pagination-info {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+
+        .pagination-buttons {
+            display: flex;
+            gap: 5px;
+        }
+
+        /* Glassmorphism Effects */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .glass-sidebar {
+            background: rgba(102, 126, 234, 0.9);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .glass-modal {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .glass-button {
+            background: rgba(102, 126, 234, 0.8);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .glass-button:hover {
+            background: rgba(102, 126, 234, 0.9);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        /* Sticky Footer */
+        .sticky-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 1030;
+            background: rgba(248, 249, 250, 0.95);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Add padding to body to account for sticky footer */
+        body {
+            padding-bottom: 60px;
+        }
+
+        /* Footer styling */
+        footer a:hover {
+            color: #667eea !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-3 col-lg-2 px-0 sidebar">
+                <div class="p-3">
+                    <h4 class="mb-4"><i class="fas fa-cogs me-2"></i>Ansible Admin</h4>
+                    <nav class="nav flex-column">
+                        <a class="nav-link" href="/dashboard">
+                            <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                        </a>
+                        <a class="nav-link" href="/playbooks">
+                            <i class="fas fa-play me-2"></i>Playbooks
+                        </a>
+                        <a class="nav-link" href="/inventory">
+                            <i class="fas fa-server me-2"></i>Inventory
+                        </a>
+                        <a class="nav-link" href="/run-playbook">
+                            <i class="fas fa-play-circle me-2"></i>Execute
+                        </a>
+                        <a class="nav-link" href="/updateOS">
+                            <i class="fas fa-arrow-up me-2"></i>Update OS
+                        </a>
+                        <a class="nav-link active" href="/history">
+                            <i class="fas fa-history me-2"></i>History
+                        </a>
+                        <a class="nav-link" href="/usage">
+                            <i class="fas fa-question-circle me-2"></i>Usage Guide
+                        </a>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-9 col-lg-10 px-4 py-4 main-content">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4">
+                    <div class="mb-3 mb-md-0">
+                        <h2 class="mb-1"><i class="fas fa-history me-2"></i>Execution History</h2>
+                        <small class="text-muted">View and manage your Ansible playbook execution history</small>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-outline-secondary" onclick="loadBackups()">
+                            <i class="fas fa-archive me-2"></i>Backups
+                        </button>
+                        <button class="btn btn-primary" onclick="loadExecutionHistory()">
+                            <i class="fas fa-sync me-2"></i>Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="filter-section">
+                    <h5><i class="fas fa-filter me-2"></i>Filters</h5>
+                    <div class="row g-3">
+                        <div class="col-md-6 col-lg-3">
+                            <label class="form-label">Status Filter</label>
+                            <select class="form-select" id="status-filter" onchange="filterHistory()">
+                                <option value="all">All Executions</option>
+                                <option value="success">Successful</option>
+                                <option value="failed">Failed</option>
+                                <option value="running">Running</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <label class="form-label">Playbook Filter</label>
+                            <select class="form-select" id="playbook-filter" onchange="filterHistory()">
+                                <option value="all">All Playbooks</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <label class="form-label">Date From</label>
+                            <input type="date" class="form-control" id="date-from" onchange="filterHistory()">
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <label class="form-label">Date To</label>
+                            <input type="date" class="form-control" id="date-to" onchange="filterHistory()">
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end mt-3">
+                        <button class="btn btn-outline-secondary btn-sm" onclick="clearFilters()">
+                            <i class="fas fa-times me-1"></i>Clear Filters
+                        </button>
+                    </div>
+                </div>
+
+                <!-- History List -->
+                <div class="card">
+                    <div class="card-body">
+                        <div id="history-list">
+                            <div class="text-center text-muted py-5">
+                                <div class="mb-3">
+                                    <i class="fas fa-spinner fa-spin fa-3x text-primary"></i>
+                                </div>
+                                <h6 class="mb-2">Loading execution history...</h6>
+                                <small class="text-muted">Please wait while we fetch your data</small>
+                            </div>
+                        </div>
+
+                        <!-- Pagination Controls -->
+                        <div id="pagination-controls" class="d-none pagination-controls">
+                            <div class="pagination-info">
+                                <small class="text-muted" id="pagination-info">Showing 1-10 of 50 entries</small>
+                            </div>
+                            <div class="pagination-buttons">
+                                <nav aria-label="Execution history pagination">
+                                    <ul class="pagination pagination-sm mb-0" id="pagination-list">
+                                        <!-- Pagination buttons will be generated here -->
+                                    </ul>
+                                </nav>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Backup Management Modal -->
+    <div class="modal fade" id="backupModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-archive me-2"></i>Backup Management</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Retention Policy:</strong> System keeps the most recent 100 execution logs.
+                        Older logs are automatically backed up before being removed.
+                    </div>
+
+                    <h6>Available Backups</h6>
+                    <div id="backup-list">
+                        <div class="text-center text-muted py-4">
+                            <div class="mb-3">
+                                <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+                            </div>
+                            <h6 class="mb-2">Loading backups...</h6>
+                            <small class="text-muted">Fetching available backup files</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" onclick="createManualBackup()">
+                        <i class="fas fa-plus me-2"></i>Create Backup
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Execution Details Modal -->
+    <div class="modal fade" id="executionDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-info-circle me-2"></i>Execution Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Basic Information</h6>
+                            <table class="table table-sm">
+                                <tr>
+                                    <td><strong>ID:</strong></td>
+                                    <td id="detail-id">-</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Playbook:</strong></td>
+                                    <td id="detail-playbook">-</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Status:</strong></td>
+                                    <td id="detail-status">-</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Started:</strong></td>
+                                    <td id="detail-started">-</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Duration:</strong></td>
+                                    <td id="detail-duration">-</td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Configuration</h6>
+                            <table class="table table-sm">
+                                <tr>
+                                    <td><strong>Inventory:</strong></td>
+                                    <td id="detail-inventory">-</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Target Hosts:</strong></td>
+                                    <td id="detail-targets">-</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Options:</strong></td>
+                                    <td id="detail-options">-</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>User:</strong></td>
+                                    <td id="detail-user">-</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="mt-3">
+                        <h6>Execution Output</h6>
+                        <pre id="detail-output" class="bg-dark text-light p-3" style="max-height: 400px; overflow-y: auto; font-size: 12px;">
+Loading output...</pre>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" onclick="downloadExecutionDetails()">
+                        <i class="fas fa-download me-2"></i>Download Full Log
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Global variables
+        let executionHistory = [];
+        let filteredHistory = [];
+        let currentPage = 1;
+        let itemsPerPage = 10;
+        let totalPages = 1;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadExecutionHistory();
+            setDateFilters();
+        });
+
+        async function loadExecutionHistory(page = 1) {
+            try {
+                currentPage = page;
+                const response = await fetch(`/get-execution-history?page=${page}&limit=${itemsPerPage}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    executionHistory = data.history || [];
+                    const pagination = data.pagination || {};
+
+                    // Update pagination info
+                    totalPages = pagination.total_pages || 1;
+                    currentPage = pagination.current_page || 1;
+
+                    populatePlaybookFilter();
+                    filterHistory();
+
+                    // Show pagination controls if there are multiple pages
+                    const paginationControls = document.getElementById('pagination-controls');
+                    if (totalPages > 1) {
+                        paginationControls.classList.remove('d-none');
+                        renderPagination();
+                    } else {
+                        paginationControls.classList.add('d-none');
+                    }
+
+                    // Update pagination info text
+                    updatePaginationInfo(pagination);
+                } else {
+                    throw new Error('Failed to load execution history');
+                }
+            } catch (error) {
+                console.error('Error loading execution history:', error);
+                document.getElementById('history-list').innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Failed to load execution history: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function populatePlaybookFilter() {
+            const playbooks = [...new Set(executionHistory.map(item => item.playbook))];
+            const filter = document.getElementById('playbook-filter');
+            filter.innerHTML = '<option value="all">All Playbooks</option>';
+
+            playbooks.forEach(playbook => {
+                const option = document.createElement('option');
+                option.value = playbook;
+                option.textContent = playbook;
+                filter.appendChild(option);
+            });
+        }
+
+        function setDateFilters() {
+            const today = new Date();
+            const thirtyDaysAgo = new Date();
+            thirtyDaysAgo.setDate(today.getDate() - 30);
+
+            document.getElementById('date-from').value = thirtyDaysAgo.toISOString().split('T')[0];
+            document.getElementById('date-to').value = today.toISOString().split('T')[0];
+        }
+
+        function filterHistory() {
+            const statusFilter = document.getElementById('status-filter').value;
+            const playbookFilter = document.getElementById('playbook-filter').value;
+            const dateFrom = document.getElementById('date-from').value;
+            const dateTo = document.getElementById('date-to').value;
+
+            filteredHistory = executionHistory.filter(item => {
+                // Status filter
+                if (statusFilter !== 'all' && item.status !== statusFilter) {
+                    return false;
+                }
+
+                // Playbook filter
+                if (playbookFilter !== 'all' && item.playbook !== playbookFilter) {
+                    return false;
+                }
+
+                // Date filter
+                if (dateFrom && new Date(item.timestamp * 1000) < new Date(dateFrom)) {
+                    return false;
+                }
+                if (dateTo && new Date(item.timestamp * 1000) > new Date(dateTo + 'T23:59:59')) {
+                    return false;
+                }
+
+                return true;
+            });
+
+            // Reset to page 1 when filtering
+            currentPage = 1;
+            displayHistory();
+            renderPagination();
+        }
+
+        function displayHistory() {
+            const historyList = document.getElementById('history-list');
+
+            if (filteredHistory.length === 0) {
+                historyList.innerHTML = `
+                    <div class="text-center text-muted py-5">
+                        <div class="mb-4">
+                            <i class="fas fa-inbox fa-4x text-secondary opacity-50"></i>
+                        </div>
+                        <h5 class="mb-3">No executions found</h5>
+                        <p class="mb-4">Try adjusting your filters or run some playbooks first.</p>
+                        <button class="btn btn-outline-primary" onclick="clearFilters()">
+                            <i class="fas fa-filter me-2"></i>Clear Filters
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            const html = filteredHistory.map(item => {
+                const statusClass = getStatusClass(item.status);
+                const statusIcon = getStatusIcon(item.status);
+                const duration = item.duration ? formatDuration(item.duration) : '-';
+
+                return `
+                    <div class="execution-item ${statusClass} mb-3" onclick="showExecutionDetails('${item.id}')">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1 pe-3">
+                                <div class="d-flex align-items-center mb-2">
+                                    <span class="badge ${getStatusBadgeClass(item.status)} me-2">
+                                        <i class="${statusIcon} me-1"></i>${item.status}
+                                    </span>
+                                    <small class="text-muted">${new Date(item.timestamp * 1000).toLocaleString()}</small>
+                                </div>
+                                <h6 class="mb-2 text-truncate">${item.playbook}</h6>
+                                <div class="row g-2">
+                                    <div class="col-md-4">
+                                        <small class="text-muted d-block">
+                                            <i class="fas fa-server me-1"></i>
+                                            <span class="fw-medium">Hosts:</span> ${item.targetHosts || 'All hosts'}
+                                        </small>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <small class="text-muted d-block">
+                                            <i class="fas fa-clock me-1"></i>
+                                            <span class="fw-medium">Duration:</span> ${duration}
+                                        </small>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <small class="text-muted d-block">
+                                            <i class="fas fa-user me-1"></i>
+                                            <span class="fw-medium">User:</span> ${item.user || 'System'}
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <button class="btn btn-sm btn-outline-primary" onclick="event.stopPropagation(); showExecutionDetails('${item.id}')" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            historyList.innerHTML = html;
+        }
+
+        function renderPagination() {
+            const paginationList = document.getElementById('pagination-list');
+            paginationList.innerHTML = '';
+
+            // Previous button
+            const prevLi = document.createElement('li');
+            prevLi.className = `page-item ${currentPage === 1 ? 'disabled' : ''}`;
+            prevLi.innerHTML = `<a class="page-link" href="#" onclick="changePage(${currentPage - 1})">Previous</a>`;
+            paginationList.appendChild(prevLi);
+
+            // Page numbers
+            const startPage = Math.max(1, currentPage - 2);
+            const endPage = Math.min(totalPages, currentPage + 2);
+
+            if (startPage > 1) {
+                const firstLi = document.createElement('li');
+                firstLi.className = 'page-item';
+                firstLi.innerHTML = `<a class="page-link" href="#" onclick="changePage(1)">1</a>`;
+                paginationList.appendChild(firstLi);
+
+                if (startPage > 2) {
+                    const ellipsisLi = document.createElement('li');
+                    ellipsisLi.className = 'page-item disabled';
+                    ellipsisLi.innerHTML = `<span class="page-link">...</span>`;
+                    paginationList.appendChild(ellipsisLi);
+                }
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                const pageLi = document.createElement('li');
+                pageLi.className = `page-item ${i === currentPage ? 'active' : ''}`;
+                pageLi.innerHTML = `<a class="page-link" href="#" onclick="changePage(${i})">${i}</a>`;
+                paginationList.appendChild(pageLi);
+            }
+
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) {
+                    const ellipsisLi = document.createElement('li');
+                    ellipsisLi.className = 'page-item disabled';
+                    ellipsisLi.innerHTML = `<span class="page-link">...</span>`;
+                    paginationList.appendChild(ellipsisLi);
+                }
+
+                const lastLi = document.createElement('li');
+                lastLi.className = 'page-item';
+                lastLi.innerHTML = `<a class="page-link" href="#" onclick="changePage(${totalPages})">${totalPages}</a>`;
+                paginationList.appendChild(lastLi);
+            }
+
+            // Next button
+            const nextLi = document.createElement('li');
+            nextLi.className = `page-item ${currentPage === totalPages ? 'disabled' : ''}`;
+            nextLi.innerHTML = `<a class="page-link" href="#" onclick="changePage(${currentPage + 1})">Next</a>`;
+            paginationList.appendChild(nextLi);
+        }
+
+        function changePage(page) {
+            if (page >= 1 && page <= totalPages) {
+                loadExecutionHistory(page);
+            }
+        }
+
+        function updatePaginationInfo(pagination) {
+            const infoElement = document.getElementById('pagination-info');
+            const startItem = (pagination.current_page - 1) * pagination.items_per_page + 1;
+            const endItem = Math.min(pagination.current_page * pagination.items_per_page, pagination.total_items);
+
+            infoElement.textContent = `Showing ${startItem}-${endItem} of ${pagination.total_items} entries`;
+        }
+
+        function getStatusClass(status) {
+            switch (status) {
+                case 'success': return 'success';
+                case 'failed': return 'failed';
+                case 'running': return 'running';
+                default: return '';
+            }
+        }
+
+        function getStatusIcon(status) {
+            switch (status) {
+                case 'success': return 'fas fa-check-circle';
+                case 'failed': return 'fas fa-times-circle';
+                case 'running': return 'fas fa-play-circle';
+                default: return 'fas fa-question-circle';
+            }
+        }
+
+        function getStatusBadgeClass(status) {
+            switch (status) {
+                case 'success': return 'bg-success';
+                case 'failed': return 'bg-danger';
+                case 'running': return 'bg-warning';
+                default: return 'bg-secondary';
+            }
+        }
+
+        function formatDuration(seconds) {
+            if (!seconds) return '-';
+
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+
+            if (hours > 0) {
+                return `${hours}h ${minutes}m ${secs}s`;
+            } else if (minutes > 0) {
+                return `${minutes}m ${secs}s`;
+            } else {
+                return `${secs}s`;
+            }
+        }
+
+        function showExecutionDetails(executionId) {
+            const execution = executionHistory.find(item => item.id === executionId);
+            if (!execution) return;
+
+            // Fill modal with execution details
+            document.getElementById('detail-id').textContent = execution.id;
+            document.getElementById('detail-playbook').textContent = execution.playbook;
+            document.getElementById('detail-status').innerHTML = `<span class="badge ${getStatusBadgeClass(execution.status)}">${execution.status}</span>`;
+            document.getElementById('detail-started').textContent = new Date(execution.timestamp * 1000).toLocaleString();
+            document.getElementById('detail-duration').textContent = execution.duration ? formatDuration(execution.duration) : '-';
+            document.getElementById('detail-inventory').textContent = execution.inventory || '-';
+            document.getElementById('detail-targets').textContent = execution.targetHosts || 'All hosts';
+            document.getElementById('detail-options').textContent = execution.options || '-';
+            document.getElementById('detail-user').textContent = execution.user || 'System';
+
+            // Load execution output
+            document.getElementById('detail-output').innerHTML = 'Loading output...';
+            loadExecutionOutput(execution.id);
+
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('executionDetailsModal'));
+            modal.show();
+        }
+
+        async function loadExecutionOutput(executionId) {
+            try {
+                const response = await fetch(`/get-execution-output/${executionId}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('detail-output').innerHTML = data.output || 'No output available';
+                } else {
+                    document.getElementById('detail-output').innerHTML = 'Failed to load output';
+                }
+            } catch (error) {
+                console.error('Error loading execution output:', error);
+                document.getElementById('detail-output').innerHTML = 'Error loading output: ' + error.message;
+            }
+        }
+
+        function downloadExecutionDetails() {
+            const executionId = document.getElementById('detail-id').textContent;
+            const output = document.getElementById('detail-output').innerHTML;
+
+            const content = `
+Execution Details
+================
+ID: ${document.getElementById('detail-id').textContent}
+Playbook: ${document.getElementById('detail-playbook').textContent}
+Status: ${document.getElementById('detail-status').textContent}
+Started: ${document.getElementById('detail-started').textContent}
+Duration: ${document.getElementById('detail-duration').textContent}
+Inventory: ${document.getElementById('detail-inventory').textContent}
+Target Hosts: ${document.getElementById('detail-targets').textContent}
+Options: ${document.getElementById('detail-options').textContent}
+User: ${document.getElementById('detail-user').textContent}
+
+Execution Output
+================
+${output}
+            `;
+
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `execution-${executionId}.log`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        async function loadBackups() {
+            try {
+                const response = await fetch('/get-backups');
+                if (response.ok) {
+                    const data = await response.json();
+                    displayBackups(data.backups || []);
+                } else {
+                    throw new Error('Failed to load backups');
+                }
+            } catch (error) {
+                console.error('Error loading backups:', error);
+                displayBackups([]);
+            }
+
+            // Show backup modal
+            const modal = new bootstrap.Modal(document.getElementById('backupModal'));
+            modal.show();
+        }
+
+        function displayBackups(backups) {
+            const backupList = document.getElementById('backup-list');
+
+            if (backups.length === 0) {
+                backupList.innerHTML = `
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-archive fa-3x mb-3"></i>
+                        <h6>No backups found</h6>
+                        <p>Backups are created automatically when the retention limit is reached.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const html = backups.map(backup => {
+                const backupDate = new Date(backup.timestamp * 1000);
+                const size = formatFileSize(backup.size);
+
+                return `
+                    <div class="backup-item">
+                        <div class="backup-info">
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center mb-2">
+                                    <i class="fas fa-file-archive text-primary me-2"></i>
+                                    <strong class="text-truncate">${backup.filename}</strong>
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-md-4">
+                                        <small class="text-muted">
+                                            <i class="fas fa-calendar me-1"></i>${backupDate.toLocaleDateString()}
+                                        </small>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <small class="text-muted">
+                                            <i class="fas fa-clock me-1"></i>${backupDate.toLocaleTimeString()}
+                                        </small>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <small class="text-muted">
+                                            <i class="fas fa-database me-1"></i>${backup.records} records
+                                        </small>
+                                    </div>
+                                </div>
+                                <div class="mt-1">
+                                    <small class="text-muted">
+                                        <i class="fas fa-hdd me-1"></i>Size: ${size}
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="backup-actions">
+                                <button class="btn btn-outline-primary btn-sm" onclick="downloadBackup('${backup.filename}')" title="Download">
+                                    <i class="fas fa-download me-1"></i>Download
+                                </button>
+                                <button class="btn btn-outline-danger btn-sm" onclick="deleteBackup('${backup.filename}')" title="Delete">
+                                    <i class="fas fa-trash me-1"></i>Delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            backupList.innerHTML = html;
+        }
+
+        async function createManualBackup() {
+            try {
+                const response = await fetch('/create-backup', { method: 'POST' });
+                if (response.ok) {
+                    const data = await response.json();
+                    alert(`Backup created successfully: ${data.backup_file}`);
+                    loadBackups(); // Refresh the backup list
+                } else {
+                    throw new Error('Failed to create backup');
+                }
+            } catch (error) {
+                console.error('Error creating backup:', error);
+                alert('Failed to create backup: ' + error.message);
+            }
+        }
+
+        async function downloadBackup(filename) {
+            try {
+                const response = await fetch(`/download-backup/${filename}`);
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                } else {
+                    throw new Error('Failed to download backup');
+                }
+            } catch (error) {
+                console.error('Error downloading backup:', error);
+                alert('Failed to download backup: ' + error.message);
+            }
+        }
+
+        async function deleteBackup(filename) {
+            if (!confirm(`Are you sure you want to delete the backup "${filename}"?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/delete-backup/${filename}`, { method: 'DELETE' });
+                if (response.ok) {
+                    loadBackups(); // Refresh the backup list
+                } else {
+                    throw new Error('Failed to delete backup');
+                }
+            } catch (error) {
+                console.error('Error deleting backup:', error);
+                alert('Failed to delete backup: ' + error.message);
+            }
+        }
+
+        function clearFilters() {
+            document.getElementById('status-filter').value = 'all';
+            document.getElementById('playbook-filter').value = 'all';
+            document.getElementById('date-from').value = '';
+            document.getElementById('date-to').value = '';
+            filterHistory();
+        }
+    </script>
+
+    <!-- Footer -->
+    <footer class="sticky-footer">
+        <div class="container-fluid py-3">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <small class="text-muted">
+                        <i class="fas fa-cogs me-1"></i>
+                        <strong>Ansible Admin</strong> v2.0.0 |
+                        <i class="fas fa-server me-1"></i>Server Status: <span class="text-success">Online</span> |
+                        <i class="fas fa-clock me-1"></i><span id="current-time"></span>
+                    </small>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <small class="text-muted">
+                        <i class="fas fa-code me-1"></i>Built with Python & Bootstrap |
+                        <i class="fas fa-user me-1"></i>Developed by <strong>Dionipe</strong> |
+                        <i class="fas fa-info-circle me-1"></i><a href="#" class="text-decoration-none" data-bs-toggle="modal" data-bs-target="#aboutModal">About</a> |
+                        <i class="fas fa-heart text-danger me-1"></i>
+                        <a href="#" class="text-decoration-none">IndoBSD Infrastructure</a>
+                    </small>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- About Modal -->
+    <div class="modal fade" id="aboutModal" tabindex="-1" aria-labelledby="aboutModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-card">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="aboutModalLabel">
+                        <i class="fas fa-info-circle me-2"></i>About Ansible Admin
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-cogs fa-3x text-primary mb-3"></i>
+                        <h4>Ansible Admin v2.0.0</h4>
+                        <p class="text-muted">Modern Ansible Management Interface</p>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-code me-2"></i>Technologies</h6>
+                            <ul class="list-unstyled">
+                                <li><i class="fab fa-python me-2"></i>Python Backend</li>
+                                <li><i class="fas fa-globe me-2"></i>Web Interface</li>
+                                <li><i class="fas fa-server me-2"></i>Ansible Integration</li>
+                                <li><i class="fas fa-database me-2"></i>Real-time Updates</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-user me-2"></i>Developer</h6>
+                            <p><strong>Dionipe</strong></p>
+                            <p class="text-muted small">Full-stack Developer & DevOps Engineer</p>
+                            <h6><i class="fas fa-building me-2"></i>Organization</h6>
+                            <p>IndoBSD Infrastructure</p>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="text-center">
+                        <p class="mb-2"><strong>Features:</strong></p>
+                        <div class="row text-start">
+                            <div class="col-md-6">
+                                <ul class="list-unstyled small">
+                                    <li><i class="fas fa-check text-success me-2"></i>Playbook Management</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Inventory Control</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Real-time Execution</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <ul class="list-unstyled small">
+                                    <li><i class="fas fa-check text-success me-2"></i>OS Updates</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Execution History</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Modern UI Design</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary">
+                        <i class="fas fa-external-link-alt me-2"></i>Visit Repository
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Update current time in footer
+        function updateTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString();
+            document.getElementById('current-time').textContent = timeString;
+        }
+
+        // Update time every second
+        setInterval(updateTime, 1000);
+        updateTime(); // Initial call
+    </script>
+</body>
+</html>

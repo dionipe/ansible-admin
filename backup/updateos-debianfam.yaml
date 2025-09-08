@@ -1,0 +1,41 @@
+---
+- name: Update Operating System
+  hosts: all
+  become: yes
+  tasks:
+    - name: Update package cache
+      package:
+        update_cache: yes
+      when: ansible_os_family == 'Debian' or ansible_os_family == 'Ubuntu'
+
+    - name: Update all packages
+      package:
+        name: "*"
+        state: latest
+      when: ansible_os_family == 'Debian' or ansible_os_family == 'Ubuntu'
+
+    - name: Update package cache (RedHat/CentOS)
+      yum:
+        name: "*"
+        state: latest
+      when: ansible_os_family == 'RedHat'
+
+    - name: Update package cache (Fedora)
+      dnf:
+        name: "*"
+        state: latest
+      when: ansible_os_family == 'Fedora'
+
+    - name: Clean package cache
+      command: apt-get autoremove -y
+      when: ansible_os_family == 'Debian' or ansible_os_family == 'Ubuntu'
+
+    - name: Reboot if required
+      reboot:
+        msg: "Rebooting after system update"
+        connect_timeout: 5
+        reboot_timeout: 300
+        pre_reboot_delay: 0
+        post_reboot_delay: 30
+        test_command: uptime
+      when: ansible_os_family == 'Debian' or ansible_os_family == 'Ubuntu'

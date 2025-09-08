@@ -1,0 +1,51 @@
+---
+# Ceph Service Management Playbook
+# For managing Ceph services across Proxmox clusters
+
+- name: Manage Ceph Monitor Services
+  hosts: proxmox-indobsd,proxmox-idbsd-biz,proxmox-idbsd-biz2
+  gather_facts: false
+  become: yes
+  tasks:
+    - name: Restart Ceph Monitor
+      service:
+        name: ceph-mon@{{ ansible_hostname }}
+        state: restarted
+      ignore_errors: yes
+
+    - name: Restart Ceph Manager
+      service:
+        name: ceph-mgr@{{ ansible_hostname }}
+        state: restarted
+      ignore_errors: yes
+
+    - name: Check Ceph cluster status
+      shell: ceph -s
+      register: ceph_status
+      ignore_errors: yes
+
+    - name: Display Ceph status
+      debug:
+        msg: "{{ ceph_status.stdout_lines }}"
+      when: ceph_status.stdout is defined
+
+- name: Ceph OSD Management
+  hosts: proxmox-indobsd,proxmox-idbsd-biz,proxmox-idbsd-biz2
+  gather_facts: false
+  become: yes
+  tasks:
+    - name: List Ceph OSDs
+      shell: ceph osd ls
+      register: osd_list
+
+    - name: Display OSD list
+      debug:
+        msg: "OSDs: {{ osd_list.stdout }}"
+
+    - name: Check OSD status
+      shell: ceph osd status
+      register: osd_status
+
+    - name: Display OSD status
+      debug:
+        msg: "{{ osd_status.stdout_lines }}"

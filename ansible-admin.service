@@ -1,0 +1,26 @@
+[Unit]
+Description=Ansible Admin Dashboard Server
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=dionipe
+Group=dionipe
+WorkingDirectory=/home/dionipe/ansible-admin
+ExecStart=/usr/bin/python3 /home/dionipe/ansible-admin/server.py
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ansible-admin
+
+# Security settings
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/home/dionipe/ansible-admin
+ProtectHome=no
+
+[Install]
+WantedBy=multi-user.target
