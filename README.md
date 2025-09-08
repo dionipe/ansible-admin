@@ -188,6 +188,57 @@ Enable verbose output by adding `-vvv` to Ansible options for detailed debugging
 4. Test thoroughly
 5. Submit a pull request
 
+## Other Projects by Dionipe
+
+Explore more projects from the same developer:
+
+### Infrastructure & DevOps
+- **[Bootstrap-Kubernetes-on-Proxmox-with-Qemu](https://github.com/dionipe/Bootstrap-Kubernetes-on-Proxmox-with-Qemu)** - Proxmox Ceph Cluster + Kubernetes + Debian setup (9 ⭐)
+- **[ansible-proxmox](https://github.com/dionipe/ansible-proxmox)** - Ansible playbooks for Proxmox management (2 ⭐)
+- **[pimox7](https://github.com/dionipe/pimox7)** - Proxmox V7 for Raspberry Pi
+- **[pve-iso-2-pxe](https://github.com/dionipe/pve-iso-2-pxe)** - Create PXE bootable Proxmox installation
+
+### Networking & DNS
+- **[dnsrpz](https://github.com/dionipe/dnsrpz)** - Domain Name Service Response Policy Zones (7 ⭐)
+- **[dnssehat](https://github.com/dionipe/dnssehat)** - DNS health monitoring for dionipe.id
+
+### Mikrotik & Network Management
+- **[Mikrotik_API](https://github.com/dionipe/Mikrotik_API)** - Mikrotik Dashboard (PHP)
+- **[MikrotikAPI-Laravel8](https://github.com/dionipe/MikrotikAPI-Laravel8)** - Mikrotik monitoring admin panel
+- **[mikrotik-hotspot-monitor](https://github.com/dionipe/mikrotik-hotspot-monitor)** - Hotspot monitor for Mikrotik devices
+- **[TeamsACS](https://github.com/dionipe/TeamsACS)** - Mikrotik's TR069 ACS server
+
+### macOS & Hackintosh
+- **[Catalina-Acer-Nitro5-AN515-52](https://github.com/dionipe/Catalina-Acer-Nitro5-AN515-52)** - macOS Catalina on Acer Nitro5 (3 ⭐)
+- **[Catalina-Ryzen2600](https://github.com/dionipe/Catalina-Ryzen2600)** - macOS Catalina for AMD Ryzen 2600
+- **[MOJAVE-AMD-Ryzen-2600-B450](https://github.com/dionipe/MOJAVE-AMD-Ryzen-2600-B450)** - macOS Mojave on AMD Ryzen (2 ⭐)
+- **[Ventura13.0-RX6600-R5-2600-2022](https://github.com/dionipe/Ventura13.0-RX6600-R5-2600-2022)** - macOS Ventura 13.0 for AMD Ryzen 5 2600
+- **[Monterey12.6-RX6600-R5-2600-2022-](https://github.com/dionipe/Monterey12.6-RX6600-R5-2600-2022-)** - EFI for AMD 2600 RX6600 Monterey 12.6
+- **[Ryzentosh-ryzen5](https://github.com/dionipe/Ryzentosh-ryzen5)** - OpenCore EFI for AMD Ryzen 5
+- **[Dell-7275-OSX](https://github.com/dionipe/Dell-7275-OSX)** - macOS Mojave on Dell 7275
+
+### Web Development & Tools
+- **[IPTVM](https://github.com/dionipe/IPTVM)** - IPTV Content Management System
+- **[laravel-mager](https://github.com/dionipe/laravel-mager)** - Laravel package for application generation
+- **[ngxinstall](https://github.com/dionipe/ngxinstall)** - Nginx with WordPress installation script
+
+### Monitoring & Security
+- **[odin](https://github.com/dionipe/odin)** - Domain monitoring tool (Uptime Robot + SSL Labs)
+- **[sudo_inject](https://github.com/dionipe/sudo_inject)** - Linux privilege escalation techniques (1 ⭐)
+
+### Other Projects
+- **[akvorado](https://github.com/dionipe/akvorado)** - Flow collector, enricher and visualizer
+- **[jitsi-meet-spot](https://github.com/dionipe/jitsi-meet-spot)** - Physical meeting rooms reimagined
+- **[a-shell](https://github.com/dionipe/a-shell)** - Terminal for iOS with multiple windows
+- **[homebrew-virt-manager](https://github.com/dionipe/homebrew-virt-manager)** - Homebrew formulae for virt-manager on macOS
+- **[RaspberryPiPkg](https://github.com/dionipe/RaspberryPiPkg)** - 64-bit Tiano Core UEFI for Raspberry Pi 3
+- **[rpi3winstuff](https://github.com/dionipe/rpi3winstuff)** - Windows 10 on Raspberry Pi 3
+- **[test-cicd](https://github.com/dionipe/test-cicd)** - CI/CD testing repository
+- **[klim](https://github.com/dionipe/klim)** - Project repository
+
+### View All Projects
+👉 **[Complete Repository List](https://github.com/dionipe?tab=repositories)** - Explore all 39+ repositories on GitHub
+
 ## License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
