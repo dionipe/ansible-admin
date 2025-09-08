@@ -1,7 +1,0 @@
----
-- hosts: proxmox-idbsd-biz2
-  tasks:
-     - name: Update All Packages Distribution Upgrade
-       apt:
-         upgrade: dist 
-

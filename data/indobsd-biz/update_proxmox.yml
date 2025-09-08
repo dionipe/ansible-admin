@@ -1,8 +1,0 @@
----
-- hosts: proxmox-indobsd
-  tasks:
-     - name: Update All Packages Distribution Upgrade
-       apt:
-         upgrade: dist 
-
-        
