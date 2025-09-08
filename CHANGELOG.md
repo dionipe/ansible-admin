@@ -63,7 +63,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Version History
 
 - **v2.0.0** (2025-09-08): Complete redesign with modern UI and comprehensive features
-- **v1.0.0** (2024-01-01): Initial release with basic functionality
+- **v1.0.0** (2025-09-06): Initial release with basic functionality
 
 ## Development
 
