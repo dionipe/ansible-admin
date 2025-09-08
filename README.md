@@ -29,6 +29,20 @@ A modern web-based interface for managing and executing Ansible playbooks with r
 - **CORS Support**: Cross-origin resource sharing enabled
 - **RESTful API**: Clean API endpoints for all operations
 
+## Screenshots
+
+### Dashboard
+![Dashboard](screenshoot/Dashboard.png)
+
+### Playbook Execution
+![Playbook Execution](screenshoot/execute.png)
+
+### Live Execution Output
+![Live Execution Output](screenshoot/Live%20Execution%20Output.png)
+
+### About Modal
+![About Modal](screenshoot/about.png)
+
 ## Installation
 
 ### Prerequisites
